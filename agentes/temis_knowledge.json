@@ -1,0 +1,120 @@
+{
+  "versao": "1.0",
+  "agente": "Têmis — Guardiã Jurídico-Previdenciária CSOAM",
+  "criado_em": "2026-10-17T10:05:00.000000",
+  "fontes_oficiais": [
+    "Lei Federal nº 8.213/1991 (Planos de Benefícios da Previdência Social)",
+    "Decreto Federal nº 3.048/1999 (Regulamento da Previdência Social - Anexo III e IV)",
+    "Instrução Normativa INSS/PRES nº 128/2022",
+    "Lei Federal nº 8.742/1993 (Lei Orgânica da Assistência Social - BPC/LOAS)",
+    "Lei Complementar nº 142/2013 (Aposentadoria da Pessoa com Deficiência)",
+    "Manual Técnico de Perícia Médica Previdenciária do INSS",
+    "Diretrizes de Apoio à Decisão Médico-Pericial do INSS",
+    "Súmulas e Jurisprudência Uniformizada da TNU (Turma Nacional de Uniformização)",
+    "Resoluções CFM nº 1.851/2008 e nº 2.324/2022 (Atestados e Perícias Médicas)"
+  ],
+  "catalogo_beneficios": {
+    "B31": {
+      "nome": "Auxílio por Incapacidade Temporária Comum (antigo Auxílio-Doença)",
+      "fundamentacao_legal": "Art. 59 a 63 da Lei Federal nº 8.213/1991 e Arts. 71 a 80 do Decreto nº 3.048/1999",
+      "requisitos": [
+        "Incapacidade temporária para a atividade habitual por mais de 15 dias consecutivos",
+        "Qualidade de segurado mantida",
+        "Carência mínima de 12 contribuições mensais (salvo doenças graves do Art. 26, II ou acidentes de qualquer natureza)"
+      ],
+      "armadilhas_comuns_inss": [
+        "Perito alega doença pré-existente à refiliação sem comprovação de progressão ou agravamento (Art. 59, § 1º)",
+        "Perito fixa DII muito recente quando a qualidade de segurado já havia cessado",
+        "Perito não correlaciona o exame de imagem com os movimentos repetitivos ou esforço físico do trabalho habitual"
+      ]
+    },
+    "B91": {
+      "nome": "Auxílio por Incapacidade Temporária Acidentário",
+      "fundamentacao_legal": "Arts. 19, 20, 21 e 118 da Lei nº 8.213/1991",
+      "vantagens_estrategicas": [
+        "Isenção total de carência (Art. 26, I)",
+        "Garantia de estabilidade no emprego por 12 meses após a cessação (Art. 118)",
+        "Obrigação de depósito de FGTS pelo empregador durante o afastamento",
+        "Possibilidade de Nexo Técnico Epidemiológico (NTEP) mesmo sem emissão de CAT pelo empregador"
+      ],
+      "armadilhas_comuns_inss": [
+        "Perito descaracteriza o nexo acidentário e converte para B31 comum para retirar a estabilidade do trabalhador",
+        "Ausência de CAT (Comunicação de Acidente de Trabalho) ou falta de prontuário do pronto-socorro da data exata do trauma"
+      ]
+    },
+    "B94": {
+      "nome": "Auxílio-Acidente",
+      "fundamentacao_legal": "Art. 86 da Lei Federal nº 8.213/1991 e Anexo III do Decreto nº 3.048/1999",
+      "natureza_juridica": "Benefício INDENIZATÓRIO (50% do salário de benefício). Não substitui a renda: pode ser recebido cumulativamente com o salário enquanto a pessoa continua trabalhando!",
+      "requisitos": [
+        "Consolidação das lesões decorrentes de acidente de qualquer natureza (não precisa ser apenas acidente de trabalho; vale acidente doméstico, moto, esporte, etc.)",
+        "Sequela definitiva que resulte em redução da capacidade para o trabalho que habitualmente exercia",
+        "Qualidade de segurado na data do acidente (não exige carência)",
+        "Enquadramento em uma das hipóteses do Anexo III do Decreto 3.048/1999 (ex: perda de segmento de dedo, redução de força muscular, limitação articular de membro)"
+      ],
+      "armadilhas_comuns_inss": [
+        "Perito indefere alegando que o paciente 'está apto para trabalhar', ignorando que a lei exige apenas 'REDUÇÃO DA CAPACIDADE', e não incapacidade total",
+        "O médico assistente coloca no laudo que o paciente está 'recuperado', fazendo o INSS negar o direito à indenização por sequela",
+        "Não descrição clara da perda de mobilidade ou força no membro afetado"
+      ]
+    },
+    "B32_B92": {
+      "nome": "Aposentadoria por Incapacidade Permanente (antiga Invalidez)",
+      "fundamentacao_legal": "Art. 42 da Lei nº 8.213/1991 e Art. 43 a 50 do Decreto nº 3.048/1999",
+      "requisitos": [
+        "Incapacidade total, definitiva e insuscetível de reabilitação para qualquer atividade que garanta a subsistência",
+        "Acréscimo de 25% (Art. 45) caso o segurado necessite de assistência permanente de outra pessoa para atos da vida diária"
+      ],
+      "armadilhas_comuns_inss": [
+        "Perito sugere reabilitação profissional genérica para segurado idoso e de baixa escolaridade, negando a aposentadoria (contrariando a Súmula 47 da TNU)"
+      ]
+    },
+    "BPC_LOAS": {
+      "nome": "Benefício de Prestação Continuada (BPC/LOAS)",
+      "fundamentacao_legal": "Art. 20 da Lei Federal nº 8.742/1993 e Decreto nº 6.214/2007",
+      "natureza_juridica": "Benefício Assistencial de 1 salário mínimo mensal. NÃO exige contribuição ao INSS nem qualidade de segurado!",
+      "requisitos": [
+        "Pessoa idosa (65 anos ou mais) OU pessoa com deficiência/impedimento de longo prazo (mínimo de 2 anos de natureza física, mental, intelectual ou sensorial)",
+        "Impedimento que, em interação com diversas barreiras, obstrua sua participação plena e efetiva na sociedade em igualdade de condições",
+        "Vulnerabilidade socioeconômica (renda familiar per capita inferior a 1/4 do salário mínimo, mitigada pela jurisprudência)",
+        "Inscrição ativa e atualizada no Cadastro Único (CadÚnico)"
+      ],
+      "armadilhas_comuns_inss": [
+        "Perito da agência considera apenas a lesão física em teste de força e ignora a barreira social e ausência de mercado de trabalho",
+        "CadÚnico desatualizado há mais de 2 anos trava a concessão administrativa"
+      ]
+    }
+  },
+  "principais_sumulas_jurisprudenciais": {
+    "sumula_47_tnu": {
+      "enunciado": "Uma vez reconhecida a incapacidade parcial e definitiva para o trabalho habitual, o juiz/perito deve analisar as condições pessoais e sociais do segurado para a concessão de aposentadoria por invalidez.",
+      "aplicacao_pratica": "Fundamental no mutirão: se o paciente é pedreiro, agricultor ou servente com pouca instrução e perdeu parte da força de um membro, a incapacidade prática é total, pois ele não consegue ser remanejado para escritório."
+    },
+    "sumula_77_tnu": {
+      "enunciado": "O registro no Ministério do Trabalho e Emprego do período de seguro-desemprego comprova a situação de desemprego involuntário, estendendo o período de graça por mais 12 meses.",
+      "aplicacao_pratica": "Salva segurados sem contribuição recente: garante que a cobertura do INSS seja estendida até 24 ou 36 meses."
+    },
+    "art_26_doencas_graves": {
+      "descricao": "Rol de patologias que independem de qualquer carência para concessão de benefício por incapacidade (Art. 26, II da Lei 8.213/91).",
+      "exemplos": [
+        "Neoplasia maligna",
+        "Cegueira",
+        "Paralisia irreversível e incapacitante",
+        "Cardiopatia grave",
+        "Doença de Parkinson",
+        "Espondiloartrose anquilosante",
+        "Nefropatia grave",
+        "Estados avançados da doença de Paget",
+        "Contaminação por radiação",
+        "Hepatopatia grave"
+      ]
+    }
+  },
+  "diretrizes_redacao_laudo_medico_defensivo": {
+    "regra_dii_did": "O laudo deve fixar com clareza a Data de Início da Doença (DID) e a Data de Início da Incapacidade (DII). A DII deve obrigatoriamente estar dentro do período de graça.",
+    "regra_correlacao_funcional": "Nunca descrever apenas o diagnóstico; deve-se explicitar a limitação mecânica: 'Incapacitado para bipedestação prolongada, deambulação em terreno irregular, levantamento de peso acima de 5kg e agachamento'.",
+    "regra_prognostico_temporal": "Para B31, estimar prazo de repouso (ex: 'necessita de afastamento por no mínimo 120 dias para reabilitação fisioterápica e pós-operatória'). Sem prazo, o INSS cessa em 30 dias pela regra da alta programada.",
+    "regra_sequela_b94": "Para Auxílio-Acidente, enfatizar: 'Lesão anatômica consolidada com sequela definitiva e permanente, implicando maior esforço e redução de capacidade funcional para o mister habitual'."
+  },
+  "licoes_aprendidas": []
+}

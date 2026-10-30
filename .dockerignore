@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+drive_workdir/
+*.pyc
+.git/
+scratch/
+.env

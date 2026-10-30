@@ -1,0 +1,174 @@
+{
+  "versao": "1.0",
+  "agente": "Asclépio — Cronista Pericial CSOAM",
+  "criado_em": "2026-10-16T15:00:40.101016",
+  "ultima_atualizacao": "2026-10-22T14:22:20.316216",
+  "diretrizes_periciais": {
+    "nexo_causal_b91": {
+      "descricao": "Benefício acidentário (B91) ou acidente de qualquer natureza não exige carência mínima de 12 meses.",
+      "justificativa": "Artigo 26, inciso II da Lei 8.213/91."
+    },
+    "isencao_carencia_doencas_graves": {
+      "descricao": "Doenças graves taxadas em lei (neoplasia maligna, cardiopatia grave, alienação mental, cegueira, etc.) isentam carência.",
+      "justificativa": "Artigo 151 da Lei 8.213/91 e Portaria Interministerial MTP/MS."
+    },
+    "periodo_graca_geral": {
+      "descricao": "O período de graça básico é de 12 meses após a cessação de contribuições ou benefício, podendo ser prorrogado para 24 meses se houver mais de 120 contribuições, e mais 12 meses se comprovada situação de desemprego involuntário.",
+      "justificativa": "Artigo 15 da Lei 8.213/91."
+    }
+  },
+  "licoes_aprendidas": [
+    {
+      "data": "2026-10-16T15:00:53.179587",
+      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
+      "dado_ou_doc": "Período de Graça / Qualidade de Segurado",
+      "erro_anterior": "Calculou 12 meses de período de graça, apontando perda de qualidade de segurado.",
+      "instrucao_medica": "O período de graça é de 24 meses, pois o segurado comprovou desemprego involuntário no SINE, conforme o art. 15 da Lei 8.213/91.",
+      "regra_ouro": "Ao calcular o período de graça, sempre verificar a comprovação de desemprego involuntário (ex: SINE); se presente, prorrogar o período de graça para 24 meses conforme Art. 15 da Lei 8.213/91."
+    },
+    {
+      "data": "2026-10-16T15:15:01.703009",
+      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
+      "dado_ou_doc": "Período de graça",
+      "erro_anterior": "Cálculo incorreto do período de graça sem considerar a comprovação de desemprego involuntário.",
+      "instrucao_medica": "Aplicar período de graça de 24 meses em caso de desemprego involuntário comprovado (SINE), conforme Art. 15 da Lei 8.213/91.",
+      "regra_ouro": "Ao calcular o período de graça, sempre verificar a comprovação de desemprego involuntário (ex: SINE); se presente, prorrogar o período de graça para 24 meses conforme Art. 15 da Lei 8.213/91."
+    },
+    {
+      "data": "2026-10-17T09:32:08.442711",
+      "paciente": "PACIENTE TESTE MENTORIA",
+      "dado_ou_doc": "Nexo Técnico Epidemiológico (NTEP)",
+      "erro_anterior": "Falta de referência cruzada no resumo",
+      "instrucao_medica": "Mencionar correlação CNAE vs CID explicitamente",
+      "regra_ouro": "Sempre apontar NTEP quando houver benefício acidentário."
+    },
+    {
+      "data": "2026-10-19T13:17:33.571902",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Íris reportou 'SUCESSO' geral, o que contradiz a análise crítica de Asclépio sobre a 'Perda de qualidade de segurado' da paciente.",
+      "instrucao_medica": "É crucial revisar o prompt ou as regras operacionais de Íris para garantir que ela priorize e comunique alertas críticos levantados por Asclépio, especialmente aqueles que impactam diretamente a elegibilidade do paciente. O status 'SUCESSO' não deve ser emitido quando há impedimentos fundamentais como a perda da qualidade de segurado. Implementar um mecanismo de validação cruzada entre as conclusões de Asclépio e o status final de Íris para evitar comunicações contraditórias.",
+      "regra_ouro": "[Mentoria Atena]: É crucial revisar o prompt ou as regras operacionais de Íris para garantir que ela priorize e comunique alertas críticos levantados por Asclépio, especialmente aqueles que impactam diretamente a elegibilidade do paciente. O status 'SUCESSO' não deve ser emitido quando há impedimentos fundamentais como a perda da qualidade de segurado. Implementar um mecanismo de validação cruzada entre as conclusões de Asclépio e o status final de Íris para evitar comunicações contraditórias."
+    },
+    {
+      "data": "2026-10-19T13:29:06.695793",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' geral sem mencionar a perda de qualidade de segurado para benefícios contributivos identificada pelo Asclépio. Embora esta condição não seja impeditiva para o BPC/LOAS, a omissão desta informação relevante na comunicação final da Íris representa uma falha na fidelidade da mensagem.",
+      "instrucao_medica": "A Íris deve ser aprimorada para comunicar de forma mais granular e fiel os achados do Asclépio. Em vez de um 'SUCESSO' genérico, ela deveria incluir um resumo das principais conclusões e alertas, mesmo que não sejam impeditivos para o benefício solicitado, para garantir que o usuário final tenha uma visão completa da situação do paciente. Por exemplo, poderia indicar 'SUCESSO com observações: Perda de qualidade de segurado para benefícios contributivos, mas não aplicável ao BPC/LOAS'.",
+      "regra_ouro": "[Mentoria Atena]: A Íris deve ser aprimorada para comunicar de forma mais granular e fiel os achados do Asclépio. Em vez de um 'SUCESSO' genérico, ela deveria incluir um resumo das principais conclusões e alertas, mesmo que não sejam impeditivos para o benefício solicitado, para garantir que o usuário final tenha uma visão completa da situação do paciente. Por exemplo, poderia indicar 'SUCESSO com observações: Perda de qualidade de segurado para benefícios contributivos, mas não aplicável ao BPC/LOAS'."
+    },
+    {
+      "data": "2026-10-19T13:39:12.961449",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' geral, contradizendo a análise crítica do Asclépio que identificou a perda da qualidade de segurado da paciente LUZINETE GOMES, com expiração do período de graça em 08/2025. A Íris falhou em comunicar esta pendência crucial.",
+      "instrucao_medica": "A Íris precisa ser reconfigurada para incorporar e refletir fielmente as pendências e alertas críticos levantados pelo Asclépio. O status final não pode ser 'SUCESSO' se houver impedimentos significativos à elegibilidade do benefício. É fundamental que a Íris priorize e comunique claramente as informações de não elegibilidade ou pendências graves. Recomendo a implementação de regras de prioridade para alertas críticos na Íris.",
+      "regra_ouro": "[Mentoria Atena]: A Íris precisa ser reconfigurada para incorporar e refletir fielmente as pendências e alertas críticos levantados pelo Asclépio. O status final não pode ser 'SUCESSO' se houver impedimentos significativos à elegibilidade do benefício. É fundamental que a Íris priorize e comunique claramente as informações de não elegibilidade ou pendências graves. Recomendo a implementação de regras de prioridade para alertas críticos na Íris."
+    },
+    {
+      "data": "2026-10-19T13:49:40.703493",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou um 'status_geral: SUCESSO' sem ressalvas, enquanto o Asclépio identificou uma pendência crítica: 'o prazo para requerer benefícios contributivos foi perdido'. Esta informação crucial não foi refletida ou comunicada pela Íris, gerando uma expectativa potencialmente irreal ou incompleta para o usuário final.",
+      "instrucao_medica": "A Íris precisa ter seu prompt ou regras operacionais aprimorados para que o 'status_geral' reflita de forma mais granular e precisa as análises e alertas levantados pelo Asclépio. Um 'SUCESSO' genérico pode ser enganoso quando há pendências ou limitações importantes identificadas. Sugere-se que a Íris seja instruída a incluir alertas específicos ou um status mais matizado que incorpore as informações críticas do Asclépio, como 'SUCESSO na triagem para BPC/LOAS, mas com alerta sobre perda de prazo para benefícios contributivos'.",
+      "regra_ouro": "[Mentoria Atena]: A Íris precisa ter seu prompt ou regras operacionais aprimorados para que o 'status_geral' reflita de forma mais granular e precisa as análises e alertas levantados pelo Asclépio. Um 'SUCESSO' genérico pode ser enganoso quando há pendências ou limitações importantes identificadas. Sugere-se que a Íris seja instruída a incluir alertas específicos ou um status mais matizado que incorpore as informações críticas do Asclépio, como 'SUCESSO na triagem para BPC/LOAS, mas com alerta sobre perda de prazo para benefícios contributivos'."
+    },
+    {
+      "data": "2026-10-19T14:05:07.563645",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' no status geral, o que contradiz a informação crítica levantada por Asclépio sobre a perda iminente da qualidade de segurado para benefícios contributivos.",
+      "instrucao_medica": "A lógica da Íris deve ser aprimorada para que alertas críticos levantados por Asclépio, como a perda de qualidade de segurado, sejam refletidos de forma mais precisa no status geral. Um 'SUCESSO' não é apropriado quando há uma pendência futura tão relevante. Considere introduzir status como 'ALERTA', 'ATENÇÃO' ou 'REVISÃO NECESSÁRIA' para cenários como este.",
+      "regra_ouro": "[Mentoria Atena]: A lógica da Íris deve ser aprimorada para que alertas críticos levantados por Asclépio, como a perda de qualidade de segurado, sejam refletidos de forma mais precisa no status geral. Um 'SUCESSO' não é apropriado quando há uma pendência futura tão relevante. Considere introduzir status como 'ALERTA', 'ATENÇÃO' ou 'REVISÃO NECESSÁRIA' para cenários como este."
+    },
+    {
+      "data": "2026-10-19T14:14:46.249218",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' geral, o que contradiz a análise do Asclépio que identificou a 'Perda de qualidade de segurado para benefícios contributivos', uma informação crítica que deveria ser refletida no status final.",
+      "instrucao_medica": "A Íris precisa ser aprimorada para refletir fielmente as análises críticas do Asclépio. O status 'SUCESSO' é enganoso quando há uma perda de qualidade de segurado. Recomenda-se que a Íris incorpore alertas específicos ou um status mais granular que reflita as pendências ou limitações identificadas pelos outros agentes, como 'SUCESSO COM RESSALVAS' ou 'ATENÇÃO: ELEGIBILIDADE RESTRITA'.",
+      "regra_ouro": "[Mentoria Atena]: A Íris precisa ser aprimorada para refletir fielmente as análises críticas do Asclépio. O status 'SUCESSO' é enganoso quando há uma perda de qualidade de segurado. Recomenda-se que a Íris incorpore alertas específicos ou um status mais granular que reflita as pendências ou limitações identificadas pelos outros agentes, como 'SUCESSO COM RESSALVAS' ou 'ATENÇÃO: ELEGIBILIDADE RESTRITA'."
+    },
+    {
+      "data": "2026-10-19T14:25:43.876303",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Íris reportou 'SUCESSO' no status geral, o que contradiz a informação crítica de Asclépio sobre a 'Perda de qualidade de segurado' da paciente, que expira em 09/2025. A triagem final não refletiu a pendência crucial para a elegibilidade do benefício.",
+      "instrucao_medica": "Revisar o prompt ou as regras operacionais da Íris para garantir que alertas críticos levantados pelo Asclépio, como a 'Perda de qualidade de segurado', sejam devidamente incorporados e reflitam no status geral, evitando a comunicação de um 'SUCESSO' enganoso. Íris deve ser instruída a qualificar o sucesso ou indicar falha quando houver impedimentos claros à elegibilidade.",
+      "regra_ouro": "[Mentoria Atena]: Revisar o prompt ou as regras operacionais da Íris para garantir que alertas críticos levantados pelo Asclépio, como a 'Perda de qualidade de segurado', sejam devidamente incorporados e reflitam no status geral, evitando a comunicação de um 'SUCESSO' enganoso. Íris deve ser instruída a qualificar o sucesso ou indicar falha quando houver impedimentos claros à elegibilidade."
+    },
+    {
+      "data": "2026-10-19T14:36:19.069429",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'status_geral: SUCESSO', o que contradiz diretamente a informação crítica levantada pelo Asclépio sobre a 'Perda de qualidade de segurado (período de graça encerrado em 07/2025)'. A pendência crucial não foi comunicada adequadamente.",
+      "instrucao_medica": "É crucial revisar as regras de triagem da Íris para garantir que alertas críticos levantados pelo Asclépio, especialmente sobre a qualidade de segurado, sejam sempre priorizados e reflitam no status geral, evitando a comunicação de um 'SUCESSO' quando há pendências importantes. O prompt da Íris deve ser ajustado para interpretar e comunicar adequadamente as informações de Asclépio.",
+      "regra_ouro": "[Mentoria Atena]: É crucial revisar as regras de triagem da Íris para garantir que alertas críticos levantados pelo Asclépio, especialmente sobre a qualidade de segurado, sejam sempre priorizados e reflitam no status geral, evitando a comunicação de um 'SUCESSO' quando há pendências importantes. O prompt da Íris deve ser ajustado para interpretar e comunicar adequadamente as informações de Asclépio."
+    },
+    {
+      "data": "2026-10-19T14:47:40.440676",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' geral, o que contradiz diretamente a análise do Asclépio que identificou uma 'Perda de qualidade de segurado' com expiração em 09/2025. A Íris falhou em alertar sobre esta pendência crítica.",
+      "instrucao_medica": "A Íris precisa ter suas regras de triagem e comunicação de status revisadas urgentemente. O status 'SUCESSO' não pode ser emitido quando há pendências críticas identificadas por agentes upstream como o Asclépio. É fundamental implementar um mecanismo para que a Íris priorize e reflita o status mais crítico ou as pendências mais relevantes levantadas pelos outros agentes, garantindo que informações vitais não sejam omitidas na comunicação final.",
+      "regra_ouro": "[Mentoria Atena]: A Íris precisa ter suas regras de triagem e comunicação de status revisadas urgentemente. O status 'SUCESSO' não pode ser emitido quando há pendências críticas identificadas por agentes upstream como o Asclépio. É fundamental implementar um mecanismo para que a Íris priorize e reflita o status mais crítico ou as pendências mais relevantes levantadas pelos outros agentes, garantindo que informações vitais não sejam omitidas na comunicação final."
+    },
+    {
+      "data": "2026-10-19T14:59:03.973660",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'status_geral: SUCESSO' enquanto o Asclépio identificou uma pendência crítica de 'Perda de qualidade de segurado (Período de graça expirado em 09/2025)'. Esta é uma contradição fundamental que compromete a triagem e a comunicação do status real do paciente.",
+      "instrucao_medica": "A Íris precisa ser re-calibrada para interpretar adequadamente as pendências críticas levantadas pelo Asclépio. O status 'SUCESSO' não pode ser atribuído quando há uma perda de qualidade de segurado. É imperativo que a Íris reflita fielmente as conclusões do Asclépio, especialmente as que impactam diretamente a viabilidade do benefício. Sugiro revisar as regras de triagem da Íris para que pendências como 'Perda de qualidade de segurado' resultem em um status de alerta ou falha, e não 'SUCESSO'.",
+      "regra_ouro": "[Mentoria Atena]: A Íris precisa ser re-calibrada para interpretar adequadamente as pendências críticas levantadas pelo Asclépio. O status 'SUCESSO' não pode ser atribuído quando há uma perda de qualidade de segurado. É imperativo que a Íris reflita fielmente as conclusões do Asclépio, especialmente as que impactam diretamente a viabilidade do benefício. Sugiro revisar as regras de triagem da Íris para que pendências como 'Perda de qualidade de segurado' resultem em um status de alerta ou falha, e não 'SUCESSO'."
+    },
+    {
+      "data": "2026-10-19T15:10:07.709276",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' no status geral, o que contradiz diretamente a análise crítica de Asclépio sobre a 'Perda de qualidade de segurado' da paciente, que inviabiliza benefícios contributivos.",
+      "instrucao_medica": "É imperativo revisar a lógica de Íris para a determinação do 'status_geral'. Íris deve ser configurada para interpretar e refletir adequadamente as pendências críticas levantadas por Asclépio, especialmente aquelas que impactam diretamente a elegibilidade do benefício. Um 'SUCESSO' não pode ser emitido quando há uma 'Perda de qualidade de segurado' sem uma ressalva ou um status mais preciso que reflita a inviabilidade do benefício principal. Sugiro a implementação de regras condicionais que alterem o status de Íris para 'PENDÊNCIA CRÍTICA' ou 'INSUCESSO' ao detectar achados como a perda da qualidade de segurado.",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar a lógica de Íris para a determinação do 'status_geral'. Íris deve ser configurada para interpretar e refletir adequadamente as pendências críticas levantadas por Asclépio, especialmente aquelas que impactam diretamente a elegibilidade do benefício. Um 'SUCESSO' não pode ser emitido quando há uma 'Perda de qualidade de segurado' sem uma ressalva ou um status mais preciso que reflita a inviabilidade do benefício principal. Sugiro a implementação de regras condicionais que alterem o status de Íris para 'PENDÊNCIA CRÍTICA' ou 'INSUCESSO' ao detectar achados como a perda da qualidade de segurado."
+    },
+    {
+      "data": "2026-10-19T15:10:15.011022",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A comunicação final de Íris não reflete a pendência crucial levantada por Asclépio, levando a uma conclusão enganosa sobre o caso.",
+      "instrucao_medica": "É imperativo revisar a lógica de Íris para a determinação do 'status_geral'. Íris deve ser configurada para interpretar e refletir adequadamente as pendências críticas levantadas por Asclépio, especialmente aquelas que impactam diretamente a elegibilidade do benefício. Um 'SUCESSO' não pode ser emitido quando há uma 'Perda de qualidade de segurado' sem uma ressalva ou um status mais preciso que reflita a inviabilidade do benefício principal. Sugiro a implementação de regras condicionais que alterem o status de Íris para 'PENDÊNCIA CRÍTICA' ou 'INSUCESSO' ao detectar achados como a perda da qualidade de segurado.",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar a lógica de Íris para a determinação do 'status_geral'. Íris deve ser configurada para interpretar e refletir adequadamente as pendências críticas levantadas por Asclépio, especialmente aquelas que impactam diretamente a elegibilidade do benefício. Um 'SUCESSO' não pode ser emitido quando há uma 'Perda de qualidade de segurado' sem uma ressalva ou um status mais preciso que reflita a inviabilidade do benefício principal. Sugiro a implementação de regras condicionais que alterem o status de Íris para 'PENDÊNCIA CRÍTICA' ou 'INSUCESSO' ao detectar achados como a perda da qualidade de segurado."
+    },
+    {
+      "data": "2026-10-19T15:21:31.315755",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' geral, mas não comunicou a informação crítica levantada pelo Asclépio sobre a perda futura da qualidade de segurado em 09/2025. O status 'SUCESSO' pode ser enganoso ao não destacar este alerta crucial para o paciente.",
+      "instrucao_medica": "A Íris deve ser aprimorada para comunicar de forma mais granular e precisa as informações críticas ou alertas futuros identificados pelo Asclépio. O status final deve refletir a informação mais relevante para o paciente, mesmo que o processamento geral tenha sido um 'sucesso'. Sugiro que a Íris inclua um resumo dos principais alertas ou datas-chave levantadas pelo Asclépio em sua comunicação final.",
+      "regra_ouro": "[Mentoria Atena]: A Íris deve ser aprimorada para comunicar de forma mais granular e precisa as informações críticas ou alertas futuros identificados pelo Asclépio. O status final deve refletir a informação mais relevante para o paciente, mesmo que o processamento geral tenha sido um 'sucesso'. Sugiro que a Íris inclua um resumo dos principais alertas ou datas-chave levantadas pelo Asclépio em sua comunicação final."
+    },
+    {
+      "data": "2026-10-19T15:32:12.272724",
+      "paciente": "LUZINETE GOMES",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Asclépio identificou uma 'Perda de qualidade de segurado' crucial, o que implica uma inelegibilidade para o benefício. No entanto, Íris reportou um 'status_geral: SUCESSO', contradizendo diretamente a análise de Asclépio e induzindo a uma conclusão errônea.",
+      "instrucao_medica": "O prompt ou as regras operacionais da Íris precisam ser urgentemente revisados. Íris deve ser instruída a interpretar e comunicar fielmente as conclusões de Asclépio, especialmente quando há impedimentos críticos como a perda da qualidade de segurado. Um 'SUCESSO' não pode ser reportado quando Asclépio aponta uma falha fundamental na elegibilidade. Íris deve ser capaz de traduzir achados negativos em um status apropriado (ex: 'NEGADO_ELEGIBILIDADE', 'PENDENCIA_CRITICA').",
+      "regra_ouro": "[Mentoria Atena]: O prompt ou as regras operacionais da Íris precisam ser urgentemente revisados. Íris deve ser instruída a interpretar e comunicar fielmente as conclusões de Asclépio, especialmente quando há impedimentos críticos como a perda da qualidade de segurado. Um 'SUCESSO' não pode ser reportado quando Asclépio aponta uma falha fundamental na elegibilidade. Íris deve ser capaz de traduzir achados negativos em um status apropriado (ex: 'NEGADO_ELEGIBILIDADE', 'PENDENCIA_CRITICA')."
+    },
+    {
+      "data": "2026-10-19T15:35:51.166718",
+      "paciente": "(MUTIRÃO) JONAS DA SILVA CORREIA",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Íris reportou 'SUCESSO' no status geral, enquanto Asclépio identificou uma pendência crítica e fundamental para a qualidade de segurado ('pendente de comprovação da atividade rural até o início da incapacidade'). Esta divergência indica uma falha na comunicação da criticidade da informação de Asclépio para Íris.",
+      "instrucao_medica": "Íris precisa ser reorientada para que seu 'status_geral' reflita fielmente as pendências e alertas levantados por Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há pendências críticas que afetam a elegibilidade ou o andamento do caso. É fundamental que Íris interprete a gravidade das informações de Asclépio para evitar falsas expectativas ou encaminhamentos inadequados. Sugiro a criação de regras mais robustas para a transição de status baseadas na presença e criticidade das pendências.",
+      "regra_ouro": "[Mentoria Atena]: Íris precisa ser reorientada para que seu 'status_geral' reflita fielmente as pendências e alertas levantados por Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há pendências críticas que afetam a elegibilidade ou o andamento do caso. É fundamental que Íris interprete a gravidade das informações de Asclépio para evitar falsas expectativas ou encaminhamentos inadequados. Sugiro a criação de regras mais robustas para a transição de status baseadas na presença e criticidade das pendências."
+    },
+    {
+      "data": "2026-10-22T12:00:35.616515",
+      "paciente": "RODRIGO CANDIDO",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A data da 'última contribuição' informada por Asclépio (13/10/2026) está no futuro, o que é uma inconsistência interna na análise de Asclépio, embora não comprometa a coerência entre os agentes.",
+      "instrucao_medica": "Asclépio deve revisar seus algoritmos de interpretação de datas para garantir que as informações de 'última contribuição' sejam sempre coerentes com o presente ou passado, evitando datas futuras que possam gerar confusão ou interpretações errôneas. É crucial que a precisão temporal seja impecável para a credibilidade das análises periciais.",
+      "regra_ouro": "[Mentoria Atena]: Asclépio deve revisar seus algoritmos de interpretação de datas para garantir que as informações de 'última contribuição' sejam sempre coerentes com o presente ou passado, evitando datas futuras que possam gerar confusão ou interpretações errôneas. É crucial que a precisão temporal seja impecável para a credibilidade das análises periciais."
+    }
+  ]
+}

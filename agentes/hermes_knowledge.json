@@ -1,0 +1,57 @@
+{
+  "versao": "1.0",
+  "agente": "Hermes - Arquivista Clínico CSOAM",
+  "criado_em": "2026-10-16T15:00:40.100910",
+  "ultima_atualizacao": "2026-10-22T14:22:19.007096",
+  "padroes_reconhecidos": {
+    "sabi_inss": {
+      "descricao": "Laudo Pericial SABI do INSS contendo avaliação clínica, exame físico ou indicação de incapacidade/CID",
+      "categoria_correta": "1. LAUDOS E RELATÓRIOS",
+      "justificativa": "Diretriz médica do Dr.: todo laudo de saúde com avaliação clínica e CID vai para Laudos, mesmo que emitido pelo INSS."
+    },
+    "comunicacao_decisao_inss": {
+      "descricao": "Comunicação de decisão de benefício do INSS (concessão/indeferimento sem laudo pericial anexo)",
+      "categoria_correta": "4. INSS",
+      "justificativa": "Documento puramente administrativo previdenciário."
+    },
+    "extrato_cnis": {
+      "descricao": "Extrato de Informações Sociais / CNIS / Histórico de créditos",
+      "categoria_correta": "4. INSS",
+      "justificativa": "Documento financeiro/cadastral previdenciário."
+    }
+  },
+  "correcoes_humanas": [
+    {
+      "data": "2026-10-16T15:00:53.178997",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Eletroneuromiografia dos Membros Superiores (documento IMG-0162)",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "Deve ser classificado como '3. EXAMES' ou '1. LAUDOS'.",
+      "motivo": "O documento foi classificado como 'Outros'. | Regra: Sempre classificar documentos de eletroneuromiografia como '3. EXAMES' ou '1. LAUDOS', nunca como 'Outros'."
+    },
+    {
+      "data": "2026-10-16T15:15:01.702742",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Documentos de eletroneuromiografia",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "Classificar como '3. EXAMES' ou '1. LAUDOS'.",
+      "motivo": "Classificação incorreta de documentos de eletroneuromiografia como 'Outros'. | Regra: Sempre classificar documentos de eletroneuromiografia como '3. EXAMES' ou '1. LAUDOS', nunca como 'Outros'."
+    },
+    {
+      "data": "2026-10-16T15:40:02.969272",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "WhatsApp Image 2026-10-16 at 15.06.17 (1).jpeg",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "Se uma imagem avulsa for identificada e corretamente categorizada dentro de um PDF consolidado (como o de 'Outros'), ela não deve ser listada como um documento com pendência.",
+      "motivo": "Uma foto avulsa foi listada como documento com pendência ('Não é um documento textual; é uma foto avulsa') no drive, mesmo após ter sido identificada e corretamente incluída no PDF de 'Outros'. | Regra: Sempre que uma imagem avulsa for processada, identificada e incorporada a um documento PDF consolidado (ex: 'Outros'), ela não deve ser reportada como pendência. A pendência só deve ser sinalizada se a imagem permanecer avulsa e não identificada."
+    },
+    {
+      "data": "2026-10-17T09:32:08.442210",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Comprovante de Endereço Residencial",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "5. DIVERSOS",
+      "motivo": "Estava sendo colocado em Laudos | Regra: Comprovantes de residência e contas de luz pertencem a Diversos."
+    }
+  ]
+}

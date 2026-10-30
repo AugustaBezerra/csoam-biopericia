@@ -1,0 +1,27 @@
+# Ambientes virtuais e compilados
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Credenciais, Segredos e Tokens Privados (LGPD / Sigilo Médico)
+.env
+credentials.json
+token.json
+*.pem
+*.key
+
+# Dados Clínicos Temporários e Prontuários Reais (NUNCA comitar!)
+drive_workdir/
+scratch/
+dados_pacientes/
+*.jsonl
+
+# Backups, compactados e arquivos temporários de sistema
+*.zip
+*.tar.gz
+*.log
+.DS_Store
+Thumbs.db

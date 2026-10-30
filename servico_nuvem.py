@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""
+🏛️ HERMES, ASCLÉPIO, ÍRIS & ATENA — SERVIÇO EM NUVEM 24/7 (CSOAM)
+Gateway assíncrono e orquestrador autônomo para o Google Cloud Run.
+Mantém escuta conversacional por e-mail e vigilância contínua do Google Drive,
+operando 24 horas por dia sem depender de máquina local.
+"""
+
+import sys
+
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+for sub in ["agentes", "servicos", "testes"]:
+    p = os.path.join(PROJECT_ROOT, sub)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+import json
+import time
+import threading
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from robo_drive import executar_ciclo_drive
+
+FUSO_MANAUS = ZoneInfo("America/Manaus")
+
+# Estado global da execução de Hermes
+STATUS_EXECUCAO = {
+    "ocupado": False,
+    "ultimo_inicio": None,
+    "ultimo_fim": None,
+    "ultima_conclusao": "Nenhuma execução recente",
+    "total_execucoes": 0
+}
+LOCK_EXECUCAO = threading.Lock()
+
+def worker_hermes_background():
+    """Executa o ciclo do Hermes em segundo plano de forma desacoplada."""
+    global STATUS_EXECUCAO
+    try:
+        print(f"\n🚀 [Hermes Gateway] Iniciando ciclo de auditoria em segundo plano às {datetime.now(FUSO_MANAUS).strftime('%H:%M:%S')} (Manaus)...")
+        executar_ciclo_drive()
+        STATUS_EXECUCAO["ultima_conclusao"] = f"Sucesso em {datetime.now(FUSO_MANAUS).strftime('%d/%m/%Y %H:%M:%S')}"
+    except Exception as e:
+        print(f"❌ [Hermes Gateway] Erro durante o ciclo: {e}")
+        STATUS_EXECUCAO["ultima_conclusao"] = f"Erro: {str(e)} em {datetime.now(FUSO_MANAUS).strftime('%d/%m/%Y %H:%M:%S')}"
+    finally:
+        with LOCK_EXECUCAO:
+            STATUS_EXECUCAO["ocupado"] = False
+            STATUS_EXECUCAO["ultimo_fim"] = datetime.now(FUSO_MANAUS).isoformat()
+            STATUS_EXECUCAO["total_execucoes"] += 1
+        print("🏁 [Hermes Gateway] Ciclo em segundo plano encerrado com sucesso.")
+
+def worker_atena_background(acao="fechamento_diario", data_alvo=None):
+    """Executa a rotina da Atena em segundo plano."""
+    try:
+        from atena_agente import AtenaMentora
+        print(f"\n🦉 [Atena Gateway] Iniciando '{acao}' às {datetime.now(FUSO_MANAUS).strftime('%H:%M:%S')} (Manaus)...")
+        atena = AtenaMentora()
+        if acao == "varredura_respostas":
+            atena.processar_respostas_inbox()
+        else:
+            atena.executar_ciclo_noturno(data_alvo=data_alvo)
+        print(f"🏁 [Atena Gateway] '{acao}' concluído com sucesso.")
+    except Exception as e:
+        print(f"❌ [Atena Gateway] Erro durante '{acao}': {e}")
+
+def worker_apolo_semanal(destinatario="cr.equipe02@gmail.com", tema="geral", nome_solicitante="Karine"):
+    """
+    Executa o disparo do Boletim de Notícias e Criação de Conteúdo do Apolo.
+    Gera as 8 pautas aprofundadas com o estilo do Dr. Cleverson (@drcleversonredivo),
+    diagrama o PDF de alta fidelidade e envia para a Karine com corpo conciso.
+    """
+    try:
+        from apolo_agente import ApoloNoticias
+        print(f"\n☀️ [Apolo Gateway] Iniciando disparo de boletim para '{nome_solicitante}' ({destinatario}) às {datetime.now(FUSO_MANAUS).strftime('%H:%M:%S')} (Manaus)...")
+        apolo = ApoloNoticias()
+        resultado = apolo.processar_solicitacao_noticias(
+            destinatario=destinatario,
+            tema=tema,
+            assunto_original="Boletim Semanal de Notícias e Conteúdo CSOAM",
+            nome_solicitante=nome_solicitante
+        )
+        print(f"🏁 [Apolo Gateway] Boletim finalizado com status: {resultado.get('status')} em {resultado.get('tempo_s')}s.")
+        return resultado
+    except Exception as e:
+        print(f"❌ [Apolo Gateway] Erro durante disparo do boletim: {e}")
+        return {"status": "erro", "erro": str(e)}
+
+def loop_escuta_conversacional():
+    """Loop contínuo de escuta conversacional (Atena & Íris via IMAP)."""
+    from escuta_conversacional import iniciar_escuta_continua
+    print("👂 [Cloud Run] Iniciando escuta conversacional 24/7 (polling a cada 10s)...")
+    try:
+        iniciar_escuta_continua(intervalo_segundos=10)
+    except Exception as e:
+        print(f"⚠️ [Cloud Run] Erro inesperado na escuta conversacional: {e}")
+
+def loop_vigilancia_drive():
+    """Loop contínuo de vigilância da pasta 02_FILA_PROCESSAR no Google Drive (polling a cada 30s)."""
+    print("🤖 [Cloud Run] Iniciando vigilância ativa do Google Drive 24/7 (polling a cada 30s)...")
+    while True:
+        try:
+            time.sleep(30)
+            deve_executar = False
+            with LOCK_EXECUCAO:
+                if not STATUS_EXECUCAO["ocupado"]:
+                    STATUS_EXECUCAO["ocupado"] = True
+                    STATUS_EXECUCAO["ultimo_inicio"] = datetime.now().isoformat()
+                    deve_executar = True
+            
+            if deve_executar:
+                try:
+                    executar_ciclo_drive()
+                    STATUS_EXECUCAO["ultima_conclusao"] = f"Sucesso em {datetime.now(FUSO_MANAUS).strftime('%d/%m/%Y %H:%M:%S')}"
+                except Exception as e_drv:
+                    STATUS_EXECUCAO["ultima_conclusao"] = f"Erro: {str(e_drv)} em {datetime.now(FUSO_MANAUS).strftime('%d/%m/%Y %H:%M:%S')}"
+                    print(f"⚠️ [Cloud Run] Erro na vigilância automática do Drive: {e_drv}")
+                finally:
+                    with LOCK_EXECUCAO:
+                        STATUS_EXECUCAO["ocupado"] = False
+                        STATUS_EXECUCAO["ultimo_fim"] = datetime.now(FUSO_MANAUS).isoformat()
+                        STATUS_EXECUCAO["total_execucoes"] += 1
+        except Exception as e:
+            print(f"⚠️ [Cloud Run] Erro inesperado no loop de vigilância do Drive: {e}")
+
+def loop_agendador_semanal_apolo():
+    """
+    Agendador autônomo do Apolo:
+    Executa toda segunda-feira entre 08h e 09h da manhã (fuso horário de Manaus - America/Manaus),
+    garantindo que o relatório semanal com 8 pautas e PDF seja enviado pontualmente para Karine (cr.equipe02@gmail.com).
+    """
+    print("☀️ [Cloud Run] Agendador Semanal do Apolo ativo (toda segunda-feira entre 08h e 09h Manaus)...")
+    ultimo_dia_disparado = None
+    while True:
+        try:
+            agora = datetime.now(FUSO_MANAUS)
+            hoje_str = agora.strftime("%Y-%m-%d")
+            # Segunda-feira: weekday() == 0. Janela: 08:00 às 08:59:59 (Manaus)
+            if agora.weekday() == 0 and 8 <= agora.hour < 9:
+                if ultimo_dia_disparado != hoje_str:
+                    print(f"📅 [Apolo Agendador] Segunda-feira detectada ({hoje_str} às {agora.strftime('%H:%M:%S')} Manaus). Disparando boletim semanal para Karine...")
+                    ultimo_dia_disparado = hoje_str
+                    worker_apolo_semanal(
+                        destinatario="cr.equipe02@gmail.com",
+                        tema="geral",
+                        nome_solicitante="Karine"
+                    )
+            time.sleep(60)
+        except Exception as e:
+            print(f"⚠️ [Cloud Run] Erro no loop_agendador_semanal_apolo: {e}")
+            time.sleep(60)
+
+class HermesCloudRunHandler(BaseHTTPRequestHandler):
+    def _responder_json(self, status_code, payload):
+        self.send_response(status_code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
+
+    def do_GET(self):
+        """Monitoramento de status e saúde do serviço."""
+        if self.path in ("/status", "/health"):
+            self._responder_json(200, {
+                "agentes": ["🏛️ Hermes", "⚕️ Asclépio", "⚖️ Têmis", "🌈 Íris", "🦉 Atena", "☀️ Apolo"],
+                "status_servico": "online 24/7",
+                "ocupado": STATUS_EXECUCAO["ocupado"],
+                "ultimo_inicio": STATUS_EXECUCAO["ultimo_inicio"],
+                "ultimo_fim": STATUS_EXECUCAO["ultimo_fim"],
+                "ultima_conclusao": STATUS_EXECUCAO["ultima_conclusao"],
+                "total_execucoes": STATUS_EXECUCAO["total_execucoes"],
+                "escuta_conversacional": "ativa (10s)",
+                "vigilancia_drive": "ativa (30s)",
+                "agendador_semanal_apolo": "ativo (segundas-feiras das 08h às 09h Manaus)"
+            })
+        elif self.path == "/atena/status":
+            try:
+                from atena_agente import AtenaMentora
+                atena = AtenaMentora()
+                reg_h = len(atena.memoria_hermes.memoria.get("correcoes_humanas", []))
+                reg_a = len(atena.memoria_asclepio.dados.get("licoes_aprendidas", []))
+                reg_i = len(atena.memoria_iris.dados.get("licoes_aprendidas", []))
+                auto_cor = len(atena.memoria_atena.dados.get("auto_correcoes", []))
+                distrib = len(atena.memoria_atena.dados.get("licoes_distribuidas", []))
+                self._responder_json(200, {
+                    "agente": "🦉 Atena — Mentora & Auditora de IA (CSOAM)",
+                    "status": "ativa 24/7 (Mentoria e Evolução Contínua)",
+                    "regras_hermes_acumuladas": reg_h,
+                    "regras_asclepio_acumuladas": reg_a,
+                    "regras_iris_acumuladas": reg_i,
+                    "auto_correcoes_atena": auto_cor,
+                    "licoes_distribuidas_atena": distrib,
+                    "memoria_persistente_drive": "05_MEMORIA_E_CONHECIMENTO_IA",
+                    "destinatario_relatorio": os.getenv("ATENA_DESTINATARIO", "august.engcomp@gmail.com")
+                })
+            except Exception as e:
+                self._responder_json(500, {"erro": str(e)})
+        elif self.path == "/apolo/status":
+            self._responder_json(200, {
+                "agente": "☀️ Apolo — Inteligência de Notícias, Tendências & Criação de Conteúdo (CSOAM)",
+                "status": "ativo 24/7 (Co-piloto da Karine)",
+                "agendamento_automatico": "Toda segunda-feira entre 08h e 09h (Horário de Manaus)",
+                "destinatario_padrao": "cr.equipe02@gmail.com (Karine)",
+                "formato": "8 Pautas + Roteiros de Vídeo + Legendas + Dicas de Produção + PDF Executivo",
+                "referencia_estilo": "@drcleversonredivo (Dr. Cleverson Redivo)"
+            })
+        else:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            html = """
+            <!DOCTYPE html>
+            <html>
+            <head><title>CSOAM — Hub de Agentes de IA</title><meta charset='utf-8'></head>
+            <body style='font-family: sans-serif; text-align: center; padding: 40px; background-color: #f7f9fc;'>
+              <h1 style='color: #0A2540;'>🏛️ Ecossistema CSOAM — 6 Agentes de IA 24/7</h1>
+              <p style='color: #4A5568;'>Hermes (Arquivista) • Asclépio (Cronista) • Têmis (Jurídica) • Íris (Mensageira) • Atena (Mentora) • Apolo (Redes/Notícias)</p>
+              <div style='display: inline-block; padding: 12px 24px; background-color: #DEF7EC; border: 1px solid #31C48D; border-radius: 8px;'>
+                <p style='color: #03543F; font-weight: bold; margin: 0;'>● Sistema Ativo na Nuvem 24/7 (Google Cloud Run / Vertex AI)</p>
+              </div>
+              <p style='margin-top: 25px; color: #718096;'>
+                👂 Escuta de e-mails em tempo real: <b>Ativa</b><br>
+                📂 Vigilância do Drive: <b>Ativa</b><br>
+                ☀️ Boletim Semanal Apolo (Segundas 08h-09h): <b>Ativo</b>
+              </p>
+            </body>
+            </html>
+            """
+            self.wfile.write(html.encode("utf-8"))
+
+    def do_POST(self):
+        """
+        Disparo de tarefas e ciclos dos agentes.
+        """
+        global STATUS_EXECUCAO
+
+        # Rota de Fechamento Noturno da Atena (disparado às 23h pelo Cloud Scheduler)
+        if self.path in ("/atena/fechamento-diario", "/atena/fechamento_diario"):
+            thread_atena = threading.Thread(target=worker_atena_background, args=("fechamento_diario",), daemon=True)
+            thread_atena.start()
+            self._responder_json(200, {
+                "status": "aceito",
+                "agente": "🦉 Atena (Mentora CSOAM)",
+                "mensagem": "Balanço noturno e relatório executivo iniciado em segundo plano.",
+                "destinatario": os.getenv("ATENA_DESTINATARIO", "august.engcomp@gmail.com")
+            })
+            return
+
+        # Rota de Varredura de Respostas da Atena
+        if self.path in ("/atena/varredura-respostas", "/atena/varredura_respostas"):
+            thread_atena = threading.Thread(target=worker_atena_background, args=("varredura_respostas",), daemon=True)
+            thread_atena.start()
+            self._responder_json(200, {
+                "status": "aceito",
+                "agente": "🦉 Atena (Mentora CSOAM)",
+                "mensagem": "Varredura de feedbacks por e-mail iniciada em segundo plano."
+            })
+            return
+
+        # Rota de Disparo do Boletim Semanal / Sob Demanda do Apolo
+        if self.path in ("/apolo/disparo-semanal", "/apolo/disparo_semanal"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            post_body = self.rfile.read(content_len) if content_len > 0 else b""
+            tema = "geral"
+            destinatario = "cr.equipe02@gmail.com"
+            nome_solicitante = "Karine"
+            if post_body:
+                try:
+                    payload = json.loads(post_body.decode('utf-8'))
+                    tema = payload.get("tema", tema)
+                    destinatario = payload.get("destinatario", destinatario)
+                    nome_solicitante = payload.get("nome", nome_solicitante)
+                except Exception:
+                    pass
+
+            thread_apolo = threading.Thread(
+                target=worker_apolo_semanal,
+                args=(destinatario, tema, nome_solicitante),
+                daemon=True
+            )
+            thread_apolo.start()
+            self._responder_json(200, {
+                "status": "aceito",
+                "agente": "☀️ Apolo (Inteligência de Conteúdo & Redes CSOAM)",
+                "mensagem": f"Disparo de boletim ({tema}) com 8 pautas e PDF iniciado em segundo plano.",
+                "destinatario": destinatario,
+                "solicitante": nome_solicitante
+            })
+            return
+
+        # Rota Padrão: Processamento de Pacientes (Hermes + Asclépio + Íris)
+        with LOCK_EXECUCAO:
+            if STATUS_EXECUCAO["ocupado"]:
+                print("⚠️ [Hermes Gateway] Chamada ignorada: Hermes já está em execução no momento.")
+                self._responder_json(200, {
+                    "status": "em_andamento",
+                    "mensagem": "Hermes já está executando uma curadoria documental. Aguarde a finalização.",
+                    "iniciado_em": STATUS_EXECUCAO["ultimo_inicio"]
+                })
+                return
+
+            STATUS_EXECUCAO["ocupado"] = True
+            STATUS_EXECUCAO["ultimo_inicio"] = datetime.now().isoformat()
+
+        # Dispara o processamento pesado na thread em segundo plano
+        thread = threading.Thread(target=worker_hermes_background, daemon=True)
+        thread.start()
+
+        print("⚡ [Hermes Gateway] Requisição aceita com resposta imediata. Thread em background iniciada.")
+        self._responder_json(200, {
+            "status": "aceito",
+            "agente": "Hermes (Arquivista Clínico CSOAM)",
+            "mensagem": "Ciclo de auditoria iniciado em segundo plano com sucesso.",
+            "timestamp": STATUS_EXECUCAO["ultimo_inicio"],
+            "dica": "Acompanhe os logs via 'gcloud beta run services logs tail robo-triagem-csoam' ou acesse o endpoint /status."
+        })
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8080))
+    server = HTTPServer(("0.0.0.0", port), HermesCloudRunHandler)
+    print(f"🏛️ Servidor Hermes & Atena iniciado na porta {port}...")
+
+    # Inicia as threads autônomas 24/7 em background
+    threading.Thread(target=loop_escuta_conversacional, daemon=True).start()
+    threading.Thread(target=loop_vigilancia_drive, daemon=True).start()
+    threading.Thread(target=loop_agendador_semanal_apolo, daemon=True).start()
+
+    server.serve_forever()
