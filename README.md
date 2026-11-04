@@ -63,6 +63,12 @@ O projeto nasce da convergência de três frentes estratégicas de inovação em
 
 ```text
 csoam-biopericia/
+├── backend/               # API RESTful FastAPI (Swagger UI & Supabase)
+│   ├── main.py            # Servidor FastAPI com rotas de Servidores, Pacientes, Perícia e IA
+│   └── database.py        # Conexão com o Supabase PostgreSQL
+├── frontend/              # Interface Web Moderna (React 19 + TypeScript + Vite)
+│   ├── src/               # Componentes, Dashboard BioPerícia AI e estilos CSOAM
+│   └── package.json       # Dependências do frontend
 ├── agentes/               # Todos os agentes de IA, memórias e bases de conhecimento
 │   ├── asclepio_agente.py # Agente médico pericial
 │   ├── temis_agente.py    # Agente jurídico-previdenciário
@@ -98,21 +104,36 @@ git clone https://github.com/AugustaBezerra/csoam-biopericia.git
 cd csoam-biopericia
 ```
 
-### 2. Configurar o ambiente virtual
+### 2. Configurar o Backend (FastAPI + Python)
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 3. Configurar variáveis de ambiente
-Copie o arquivo de exemplo e insira sua chave pessoal do Google Gemini:
-```bash
 cp .env.example .env
 ```
-*(No arquivo `.env`, preencha `GEMINI_API_KEY` com a chave gerada gratuitamente no [Google AI Studio](https://aistudio.google.com)).*
 
-### 4. Rodar o teste de diagnóstico
+Para iniciar a API do backend:
+```bash
+uvicorn backend.main:app --reload --port 8000
+```
+> 📄 **Telinha Interativa com GET/POST (Swagger UI):**
+> Abra no seu navegador de internet comum (Chrome, Firefox, Edge):  
+> 👉 **`http://localhost:8000/docs`**
+
+### 3. Configurar e Rodar o Frontend (React + Vite)
+Em outro terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+> 🌐 **Acesso ao Frontend:**
+> Abra no seu navegador de internet comum:  
+> 👉 **`http://localhost:5173`**
+>
+> *(Dica: Se o VS Code tentar abrir dentro de uma aba interna dele, basta abrir o seu navegador comum de preferência e colar a URL acima!)*
+
+### 4. Rodar Testes de Diagnóstico dos Agentes
 ```bash
 python testes/testar_conexao_vertex.py
 python testes/testar_hermes.py

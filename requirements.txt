@@ -41,3 +41,6 @@ uritemplate==4.2.0
 urllib3==2.8.0
 websockets==16.1.1
 pymupdf>=1.24.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+supabase>=2.10.0
