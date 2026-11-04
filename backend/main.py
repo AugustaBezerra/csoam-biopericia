@@ -9,6 +9,7 @@ from typing import List, Optional
 from datetime import date, datetime
 from pydantic import BaseModel, Field
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import RedirectResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 # Garante que os módulos locais e agentes sejam encontrados
@@ -85,15 +86,27 @@ class ParecerMedicoRequest(BaseModel):
 # ROTAS PRINCIPAIS
 # ==============================================================================
 
-@app.get("/", tags=["Status"])
+@app.get("/", include_in_schema=False)
 def raiz():
-    """Endpoint raiz para verificação rápida de integridade da API."""
+    """Redireciona automaticamente qualquer acesso na raiz para a tela do Swagger UI."""
+    return RedirectResponse(url="/docs")
+
+
+@app.get("/api/status", tags=["Status"])
+def status_api():
+    """Endpoint de telemetria e integridade da API."""
     return {
         "sistema": "BioPerícia AI",
         "status": "Operacional",
         "documentacao_swagger": "/docs",
         "timestamp": datetime.now().isoformat()
     }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Evita aviso 404 quando o navegador busca o favicon da página."""
+    return Response(status_code=204)
 
 
 # --- SERVIDORES ---

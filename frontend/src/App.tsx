@@ -152,7 +152,7 @@ export default function App() {
 
   // Checagem de status da API FastAPI
   useEffect(() => {
-    fetch(`${BACKEND_URL}/`)
+    fetch(`${BACKEND_URL}/api/status`)
       .then((res) => {
         if (res.ok) setBackendOnline(true)
         else setBackendOnline(false)
