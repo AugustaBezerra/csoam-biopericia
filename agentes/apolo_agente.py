@@ -96,9 +96,16 @@ class ApoloNoticias:
         """
         from email.utils import parsedate_to_datetime
 
-        termo_busca = '(INSS OR "perícia médica" OR Atestmed OR "auxílio-doença" OR "benefício por incapacidade" OR BPC OR autismo OR TEA OR PCD OR "pente-fino" OR fibromialgia OR coluna OR burnout) when:7d'
-        if tema and tema.lower() not in ["geral", "todas", "noticias", "notícias"]:
-            termo_busca = f'(INSS {tema} OR perícia {tema} OR BPC {tema}) when:7d'
+        palavras_pop = ["filme", "filmes", "cinema", "esporte", "esportes", "futebol", "trend", "trends", "viral", "virais", "famosos", "celebridades", "série", "series", "novela", "entretenimento"]
+        eh_tema_pop = any(p in (tema or "").lower() for p in palavras_pop)
+
+        if not tema or tema.lower() in ["geral", "todas", "noticias", "notícias"]:
+            termo_busca = '(INSS OR "perícia médica" OR Atestmed OR "auxílio-doença" OR "benefício por incapacidade" OR BPC OR autismo OR TEA OR PCD OR "pente-fino" OR fibromialgia OR coluna OR burnout) when:7d'
+        elif eh_tema_pop:
+            # Busca notícias reais em alta de entretenimento, esporte ou cultura pop para Newsjacking Médico
+            termo_busca = f'({tema} OR lesão OR cirurgia OR saúde OR polêmica OR "em alta") when:7d'
+        else:
+            termo_busca = f'({tema} OR "INSS {tema}" OR "perícia {tema}") when:7d'
 
         url = f"https://news.google.com/rss/search?q={quote(termo_busca)}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
         headers = {
@@ -191,6 +198,9 @@ class ApoloNoticias:
             "geral", "todas", "noticias", "notícias", "semanal", "gerais", "padrao", "padrão"
         ]
 
+        palavras_pop = ["filme", "filmes", "cinema", "esporte", "esportes", "futebol", "trend", "trends", "viral", "virais", "famosos", "celebridades", "série", "series", "novela", "entretenimento"]
+        eh_tema_pop = any(p in (tema_solicitado or "").lower() for p in palavras_pop)
+
         if eh_tema_geral:
             diretriz_temas = """
 AS 8 TEMÁTICAS OBRIGATÓRIAS (UMA PARA CADA UMA DAS 8 PAUTAS DA CLÍNICA):
@@ -203,6 +213,16 @@ Pauta 5: Saúde Mental no Trabalho (Burnout, Depressão grave e Ansiedade: como 
 Pauta 6: Doenças Graves e Câncer (Mama, próstata, cardiopatia grave: isenção de carência e rapidez na concessão).
 Pauta 7: O Laudo Ideal para o INSS e Erros Fatais (O que o médico do SUS/plano esquece de colocar que causa 80% das reprovações).
 Pauta 8: Aposentadoria por Incapacidade Permanente e Adicional de 25% (Incapacidade total e definitiva e auxílio de acompanhante).
+"""
+        elif eh_tema_pop:
+            diretriz_temas = f"""
+DIRETRIZ DE TRENDS VIRAIS & NEWSJACKING SOLICITADO PELA KARINE: '{tema_solicitado.upper()}':
+Karine e o Dr. Cleverson desejam criar VÍDEOS ALTAMENTE VIRAIS aproveitando assuntos em alta no Brasil sobre '{tema_solicitado}' (filmes recém-lançados, séries, lesões de atletas famosos, polêmicas esportivas ou tendências da cultura pop).
+A técnica obrigatória é o NEWSJACKING MÉDICO:
+- Pega a notícia/fato do filme ou esporte que está em alta no momento.
+- Cria um GANCHO EXPLOSIVO de 3 segundos conectando o caso famoso à dor e realidade do segurado/trabalhador comum (ex: 'Você viu a lesão que tirou o jogador do clássico? Se isso acontecesse com você no trabalho, sabia que o INSS muitas vezes nega?').
+- O Dr. Cleverson explica a patologia, a lesão ou a situação com autoridade médica, desmistificando o que o INSS exige, o que o laudo deve ter e qual é o direito real do cidadão.
+- Entregue 8 pautas dinâmicas, curiosas e magnéticas para a Karine escolher as melhores para gravar!
 """
         else:
             diretriz_temas = f"""
