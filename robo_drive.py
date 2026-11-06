@@ -38,6 +38,7 @@ WORKDIR_BASE = "drive_workdir"
 
 
 import unicodedata
+import difflib
 
 ORIGENS_VALIDAS = ["Silves", "OrientaPrev", "CSOAM"]
 
@@ -49,49 +50,90 @@ def remover_acentos(texto: str) -> str:
 
 def normalizar_nome_paciente(nome: str) -> str:
     """
-    Remove tags como [PRONTO], [CONCLUÍDO], [ATUALIZADO], trim de espaços,
-    espaços duplicados e converte para caixa alta para matching perfeito.
+    Remove tags como [PRONTO], [CONCLUÍDO], [ATUALIZADO], tags entre parênteses/chaves,
+    delimitadores, trim de espaços, espaços duplicados e converte para caixa alta.
     """
-    limpo = re.sub(r'\[.*?\]', '', nome)
+    limpo = re.sub(r'\[.*?\]|\(.*?\)|<.*?>|\{.*?\}', ' ', nome)
+    limpo = re.sub(r'[\-_:–—/]', ' ', limpo)
     return ' '.join(limpo.strip().split()).upper()
 
 
 def extrair_origem_e_nome_paciente(nome_pasta: str) -> tuple[str, str]:
     """
     Identifica a origem do paciente (Silves, OrientaPrev ou CSOAM) e o nome limpo do paciente.
-    Suporta diversos padrões de nomenclatura:
-    - '[Silves] Nome do Paciente' ou 'Silves - Nome do Paciente'
-    - 'Nome do Paciente - Silves' ou 'Nome do Paciente (Silves)'
-    - '[OrientaPrev] Nome do Paciente' ou 'OrientaPrev - Nome do Paciente'
-    - 'Nome do Paciente - OrientaPrev' ou 'Nome do Paciente (Orienta Prev)'
-    - '[CSOAM] Nome do Paciente' ou 'CSOAM - Nome do Paciente'
-    - 'Nome do Paciente - CSOAM' ou 'Nome do Paciente (CSOAM)'
+    Suporta diversos padrões de nomenclatura e variações de digitação:
+    - '[Silves] Nome', 'Silves - Nome', 'Nome - Silves', 'Nome (Silves)'
+    - '[OrientaPrev] Nome', 'OrientaPrev - Nome', 'Nome (Orientprev)', 'Nome - Orienta'
+    - '[CSOAM] Nome', 'CSOAM - Nome', 'Nome (CSOAM)'
     Se nenhuma origem for especificada, o padrão adotado é 'OrientaPrev'.
     """
     nome_trabalho = nome_pasta.strip()
     origem_detectada = "OrientaPrev"
 
     padrao_silves = re.compile(r'\b(silves)\b', re.IGNORECASE)
-    padrao_orienta = re.compile(r'\b(orienta[\s\-_]?prev|orientaprev|orienta)\b', re.IGNORECASE)
+    # Suporta orientaprev, orientprev, orienta-prev, orient-prev, orienta, orient com ou sem hífen/underline
+    padrao_orienta = re.compile(r'\b(orienta?[\s\-_]?prev|orientaprev|orientprev|orienta)\b', re.IGNORECASE)
     padrao_csoam = re.compile(r'\b(csoam)\b', re.IGNORECASE)
 
     if padrao_silves.search(nome_trabalho):
         origem_detectada = "Silves"
-        nome_trabalho = padrao_silves.sub('', nome_trabalho)
+        nome_trabalho = padrao_silves.sub(' ', nome_trabalho)
     elif padrao_csoam.search(nome_trabalho):
         origem_detectada = "CSOAM"
-        nome_trabalho = padrao_csoam.sub('', nome_trabalho)
+        nome_trabalho = padrao_csoam.sub(' ', nome_trabalho)
     elif padrao_orienta.search(nome_trabalho):
         origem_detectada = "OrientaPrev"
-        nome_trabalho = padrao_orienta.sub('', nome_trabalho)
+        nome_trabalho = padrao_orienta.sub(' ', nome_trabalho)
 
     # Limpeza de delimitadores e caracteres residuais
-    nome_trabalho = re.sub(r'[\[\]\(\)\-_:–—]', ' ', nome_trabalho)
+    nome_trabalho = re.sub(r'[\[\]\(\)\-_:–—/<>{}]', ' ', nome_trabalho)
     nome_limpo = normalizar_nome_paciente(nome_trabalho)
     if not nome_limpo:
         nome_limpo = normalizar_nome_paciente(nome_pasta)
 
     return origem_detectada, nome_limpo
+
+
+def nomes_sao_equivalentes(nome_a: str, nome_b: str) -> tuple[bool, float]:
+    """
+    Avalia se dois nomes de pastas referem-se ao mesmo paciente clínico.
+    Retorna (True/False, score_de_confiança).
+    Trata variações de origem ('(Orientprev)', '[Silves]'),
+    variações de sobrenome ('Luzinete Gomes' vs 'Luzinete Gomes dos Santos')
+    e pequenos erros de digitação ('Luziete' vs 'Luzinete').
+    """
+    _, limpo_a = extrair_origem_e_nome_paciente(nome_a)
+    _, limpo_b = extrair_origem_e_nome_paciente(nome_b)
+    norm_a = remover_acentos(limpo_a)
+    norm_b = remover_acentos(limpo_b)
+
+    if not norm_a or not norm_b:
+        return False, 0.0
+
+    # 1. Correspondência exata normalizada (sem acentos, sem tags de origem)
+    if norm_a == norm_b:
+        return True, 1.0
+
+    # 2. Correspondência por subconjunto de palavras (prenome + sobrenome)
+    # Ex: 'LUZINETE GOMES' vs 'LUZINETE GOMES DOS SANTOS'
+    palavras_a = [p for p in norm_a.split() if p not in ('DA', 'DE', 'DO', 'DOS', 'DAS', 'E')]
+    palavras_b = [p for p in norm_b.split() if p not in ('DA', 'DE', 'DO', 'DOS', 'DAS', 'E')]
+
+    if len(palavras_a) >= 2 and len(palavras_b) >= 2 and palavras_a[0] == palavras_b[0]:
+        set_a = set(palavras_a)
+        set_b = set(palavras_b)
+        if set_a.issubset(set_b) or set_b.issubset(set_a):
+            return True, 0.95
+
+    # 3. Correspondência difusa por proximidade de caracteres (SequenceMatcher)
+    # Ex: 'LUZIETE GOMES' vs 'LUZINETE GOMES' (96% de similaridade)
+    # Exige que a primeira letra coincida para evitar falsos positivos
+    if norm_a[0] == norm_b[0]:
+        ratio = difflib.SequenceMatcher(None, norm_a, norm_b).ratio()
+        if ratio >= 0.88:
+            return True, ratio
+
+    return False, 0.0
 
 
 def buscar_subpasta_por_nome(service, nome, id_pai):
@@ -104,14 +146,19 @@ def buscar_subpasta_por_nome(service, nome, id_pai):
 
 def buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, id_pai):
     """
-    Localiza subpasta ou atalho dentro de id_pai cujo nome normalizado coincida
-    com nome_alvo_normalizado (imune a acentuação e caixa).
+    Localiza subpasta ou atalho dentro de id_pai cujo nome coincida
+    ou seja equivalente ao nome_alvo_normalizado.
+    Avalia todas as subpastas e seleciona a melhor correspondência (maior score).
     """
     query = f"'{id_pai}' in parents and (mimeType = 'application/vnd.google-apps.folder' or mimeType = 'application/vnd.google-apps.shortcut') and trashed = false"
     res = service.files().list(q=query, fields="files(id, name, mimeType, shortcutDetails)").execute()
-    alvo_norm = remover_acentos(normalizar_nome_paciente(nome_alvo_normalizado))
+
+    melhor_match = None
+    maior_score = 0.0
+
     for item in res.get('files', []):
-        if remover_acentos(normalizar_nome_paciente(item['name'])) == alvo_norm:
+        equiv, score = nomes_sao_equivalentes(nome_alvo_normalizado, item['name'])
+        if equiv and score > maior_score:
             target_id = item['id']
             is_shortcut = False
             if item.get('mimeType') == 'application/vnd.google-apps.shortcut':
@@ -119,13 +166,18 @@ def buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, i
                 if details.get('targetMimeType') == 'application/vnd.google-apps.folder':
                     target_id = details.get('targetId')
                     is_shortcut = True
-            return {
+            melhor_match = {
                 'id': target_id,
                 'id_item': item['id'],
                 'name': item['name'],
-                'is_shortcut': is_shortcut
+                'is_shortcut': is_shortcut,
+                'score': score
             }
-    return None
+            maior_score = score
+            if score == 1.0:
+                break
+
+    return melhor_match
 
 
 def criar_pasta_drive(service, nome, id_pai):
@@ -497,10 +549,28 @@ def executar_ciclo_drive(limite_arquivos_por_paciente=None):
                         pasta_existente_organizados = p_outra
                         print(f"ℹ️ [Hermes] Paciente pré-existente localizado na pasta de origem '{outra_orig}'.")
                         break
-        is_paciente_existente = (pasta_existente_arquivados is not None)
+
+        # Cruzamento de consistência entre Arquivados e Organizados:
+        if not pasta_existente_arquivados and pasta_existente_organizados:
+            pasta_existente_arquivados = buscar_pasta_paciente_por_nome_normalizado(service, pasta_existente_organizados['name'], id_arquivados)
+
+        if not pasta_existente_organizados and pasta_existente_arquivados:
+            pasta_existente_organizados = buscar_pasta_paciente_por_nome_normalizado(service, pasta_existente_arquivados['name'], id_pasta_origem_organizados)
+            if not pasta_existente_organizados:
+                for outra_orig, id_outra in pastas_origens_organizados.items():
+                    if id_outra != id_pasta_origem_organizados:
+                        p_outra = buscar_pasta_paciente_por_nome_normalizado(service, pasta_existente_arquivados['name'], id_outra)
+                        if p_outra:
+                            pasta_existente_organizados = p_outra
+                            break
+
+        is_paciente_existente = (pasta_existente_arquivados is not None or pasta_existente_organizados is not None)
 
         if is_paciente_existente:
-            print(f"🔄 [Hermes] Paciente pré-existente identificado: '{pasta_existente_arquivados['name']}'")
+            nome_canonico = pasta_existente_organizados['name'] if pasta_existente_organizados else pasta_existente_arquivados['name']
+            _, nome_limpo_paciente = extrair_origem_e_nome_paciente(nome_canonico)
+            nome_alvo_ref = pasta_existente_arquivados['name'] if pasta_existente_arquivados else pasta_existente_organizados['name']
+            print(f"🔄 [Hermes] Paciente pré-existente identificado: '{nome_alvo_ref}' (Canônico: '{nome_limpo_paciente}')")
             print("⚡ [Hermes] Ativando modo de Atualização Incremental: novos documentos serão incorporados ao histórico!")
         else:
             print("🆕 [Hermes] Novo paciente identificado na clínica. Iniciando primeira triagem...")
@@ -518,7 +588,7 @@ def executar_ciclo_drive(limite_arquivos_por_paciente=None):
 
         # 4.1 Se for paciente existente, baixa os documentos anteriores e o histórico de auditoria
         nomes_usados = set()
-        if is_paciente_existente:
+        if is_paciente_existente and pasta_existente_arquivados:
             id_arq_existente = pasta_existente_arquivados['id']
             arquivos_anteriores = listar_arquivos_drive(service, id_arq_existente)
             print(f"📦 [Hermes] Recuperando {len(arquivos_anteriores)} documentos do arquivo histórico do paciente...")
@@ -687,6 +757,11 @@ def executar_ciclo_drive(limite_arquivos_por_paciente=None):
         caminho_cache_novo = os.path.join(dir_local_saida, "historico_auditoria.json")
 
         if is_paciente_existente:
+            if not pasta_existente_arquivados:
+                nome_arq_pasta = pasta_existente_organizados['name'] if pasta_existente_organizados else nome_limpo_paciente
+                pasta_existente_arquivados = criar_pasta_drive(service, nome_arq_pasta, id_arquivados)
+                print(f"📁 Criada pasta correspondente em '04_ARQUIVADOS_BRUTOS': '{nome_arq_pasta}'")
+
             id_destino_arquivados = pasta_existente_arquivados['id']
             # Sobe os novos arquivos brutos para a pasta existente em 04_ARQUIVADOS_BRUTOS
             for nome_novo, caminho_novo in novos_arquivos_baixados:
