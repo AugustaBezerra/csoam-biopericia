@@ -6,6 +6,7 @@ Mantém escuta conversacional por e-mail e vigilância contínua do Google Drive
 operando 24 horas por dia sem depender de máquina local.
 """
 
+import os
 import sys
 
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -86,6 +87,22 @@ def worker_apolo_semanal(destinatario="cr.equipe02@gmail.com", tema="geral", nom
         print(f"❌ [Apolo Gateway] Erro durante disparo do boletim: {e}")
         return {"status": "erro", "erro": str(e)}
 
+def worker_apolo_diario_canal(destinatarios=None, tema="geral"):
+    """
+    Executa a geração e o envio dos 2 comunicados diários do Canal do WhatsApp do Dr. Cleverson.
+    Dispara por e-mail para Dr. Cleverson (credivo75@gmail.com), Karine (cr.equipe02@gmail.com) e Augusta (august.engcomp@gmail.com).
+    """
+    try:
+        from apolo_agente import ApoloNoticias
+        print(f"\n☀️ [Apolo Gateway] Iniciando geração dos 2 comunicados diários do canal às {datetime.now(FUSO_MANAUS).strftime('%H:%M:%S')} (Manaus)...")
+        apolo = ApoloNoticias()
+        resultado = apolo.processar_rotina_diaria_canal(destinatarios=destinatarios, tema=tema)
+        print(f"🏁 [Apolo Gateway] Comunicados diários enviados com status: {resultado.get('status')} em {resultado.get('tempo_s')}s.")
+        return resultado
+    except Exception as e:
+        print(f"❌ [Apolo Gateway] Erro durante comunicados diários do canal: {e}")
+        return {"status": "erro", "erro": str(e)}
+
 def loop_escuta_conversacional():
     """Loop contínuo de escuta conversacional (Atena & Íris via IMAP)."""
     from escuta_conversacional import iniciar_escuta_continua
@@ -150,12 +167,49 @@ def loop_agendador_semanal_apolo():
             print(f"⚠️ [Cloud Run] Erro no loop_agendador_semanal_apolo: {e}")
             time.sleep(60)
 
+def loop_agendador_diario_comunicados_apolo():
+    """
+    Agendador diário do Apolo:
+    Executa todos os dias pontualmente às 08h da manhã (fuso horário de Manaus - America/Manaus),
+    gerando e enviando os 2 comunicados diários do Canal do WhatsApp para Dr. Cleverson, Karine e Augusta.
+    """
+    print("☀️ [Cloud Run] Agendador Diário de Comunicados do Apolo ativo (todos os dias das 08h às 09h Manaus)...")
+    ultimo_dia_disparado = None
+    while True:
+        try:
+            agora = datetime.now(FUSO_MANAUS)
+            hoje_str = agora.strftime("%Y-%m-%d")
+            # Janela diária das 08h (Manaus)
+            if 8 <= agora.hour < 9:
+                if ultimo_dia_disparado != hoje_str:
+                    print(f"📅 [Apolo Agendador] Janela das 08h detectada ({hoje_str} às {agora.strftime('%H:%M:%S')} Manaus). Disparando 2 comunicados para o Canal do WhatsApp...")
+                    ultimo_dia_disparado = hoje_str
+                    worker_apolo_diario_canal(
+                        destinatarios=["credivo75@gmail.com", "cr.equipe02@gmail.com", "august.engcomp@gmail.com"],
+                        tema="geral"
+                    )
+            time.sleep(60)
+        except Exception as e:
+            print(f"⚠️ [Cloud Run] Erro no loop_agendador_diario_comunicados_apolo: {e}")
+            time.sleep(60)
+
 class HermesCloudRunHandler(BaseHTTPRequestHandler):
     def _responder_json(self, status_code, payload):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
+
+    def do_OPTIONS(self):
+        """Preflight CORS para clientes web (Web Apolo / navegadores)."""
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.end_headers()
 
     def do_GET(self):
         """Monitoramento de status e saúde do serviço."""
@@ -170,7 +224,8 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                 "total_execucoes": STATUS_EXECUCAO["total_execucoes"],
                 "escuta_conversacional": "ativa (10s)",
                 "vigilancia_drive": "ativa (30s)",
-                "agendador_semanal_apolo": "ativo (segundas-feiras das 08h às 09h Manaus)"
+                "agendador_apolo": "Google Cloud Scheduler (08h Manaus) — Sem duplicidades em memória",
+                "chat_apolo": "ativo (/apolo/chat)"
             })
         elif self.path == "/atena/status":
             try:
@@ -195,11 +250,19 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._responder_json(500, {"erro": str(e)})
         elif self.path == "/apolo/status":
+            try:
+                from apolo_agente import carregar_memoria_apolo
+                mem = carregar_memoria_apolo()
+                pref = mem.get("preferencias_agendamento", {})
+            except Exception:
+                pref = {}
             self._responder_json(200, {
                 "agente": "☀️ Apolo — Inteligência de Notícias, Tendências & Criação de Conteúdo (CSOAM)",
                 "status": "ativo 24/7 (Co-piloto da Karine)",
-                "agendamento_automatico": "Toda segunda-feira entre 08h e 09h (Horário de Manaus)",
+                "agendamento": "Google Cloud Scheduler oficial (08h Manaus) — Sem duplicidades",
+                "chat_endpoint": "/apolo/chat (com Function Calling & Tools ativas)",
                 "destinatario_padrao": "cr.equipe02@gmail.com (Karine)",
+                "preferencias_ativas": pref,
                 "formato": "8 Pautas + Roteiros de Vídeo + Legendas + Dicas de Produção + PDF Executivo",
                 "referencia_estilo": "@drcleversonredivo (Dr. Cleverson Redivo)"
             })
@@ -287,6 +350,69 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
             })
             return
 
+        # Rota de Disparo dos Comunicados Diários do Canal do WhatsApp
+        if self.path in ("/apolo/comunicados-canal", "/apolo/comunicados_canal"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            post_body = self.rfile.read(content_len) if content_len > 0 else b""
+            dests = ["credivo75@gmail.com", "cr.equipe02@gmail.com", "august.engcomp@gmail.com"]
+            tema = "geral"
+            if post_body:
+                try:
+                    payload = json.loads(post_body.decode('utf-8'))
+                    if "destinatarios" in payload:
+                        dests = payload["destinatarios"]
+                    tema = payload.get("tema", tema)
+                except Exception:
+                    pass
+
+            thread_com = threading.Thread(
+                target=worker_apolo_diario_canal,
+                args=(dests, tema),
+                daemon=True
+            )
+            thread_com.start()
+            self._responder_json(200, {
+                "status": "aceito",
+                "agente": "☀️ Apolo (Inteligência de Conteúdo & Redes CSOAM)",
+                "mensagem": "Geração e envio dos 2 comunicados diários do canal iniciados em segundo plano.",
+                "destinatarios": dests
+            })
+            return
+
+        # Rota Unificada de Chat do Apolo (Web Apolo + Function Calling / Ações Reais)
+        if self.path in ("/apolo/chat", "/chat"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            post_body = self.rfile.read(content_len) if content_len > 0 else b""
+            mensagem = ""
+            historico = []
+            user_name = "Karine"
+            if post_body:
+                try:
+                    payload = json.loads(post_body.decode('utf-8'))
+                    mensagem = payload.get("message", "")
+                    historico = payload.get("history", [])
+                    user_name = payload.get("userName", user_name)
+                except Exception as e:
+                    print(f"⚠️ [Apolo Gateway] Erro ao parsear JSON do chat: {e}")
+
+            if not mensagem:
+                self._responder_json(400, {"error": "Mensagem vazia."})
+                return
+
+            try:
+                from apolo_agente import processar_chat_apolo
+                print(f"💬 [Apolo Chat] Mensagem recebida de '{user_name}': {mensagem[:80]}...")
+                resultado = processar_chat_apolo(
+                    mensagem=mensagem,
+                    historico=historico,
+                    user_name=user_name
+                )
+                self._responder_json(200, resultado)
+            except Exception as e:
+                print(f"❌ [Apolo Gateway] Erro no processamento do chat: {e}")
+                self._responder_json(500, {"error": str(e)})
+            return
+
         # Rota Padrão: Processamento de Pacientes (Hermes + Asclépio + Íris)
         with LOCK_EXECUCAO:
             if STATUS_EXECUCAO["ocupado"]:
@@ -322,6 +448,12 @@ if __name__ == "__main__":
     # Inicia as threads autônomas 24/7 em background
     threading.Thread(target=loop_escuta_conversacional, daemon=True).start()
     threading.Thread(target=loop_vigilancia_drive, daemon=True).start()
-    threading.Thread(target=loop_agendador_semanal_apolo, daemon=True).start()
+
+    # NOTA ARQUITETURAL:
+    # Os agendamentos diário e semanal do Apolo foram migrados 100% para o Google Cloud Scheduler oficial,
+    # que chama as rotas /apolo/comunicados-canal e /apolo/disparo-semanal pontualmente às 08:00:00 (Manaus).
+    # As threads internas voláteis foram desativadas para eliminar permanentemente qualquer risco de disparos duplicados.
+    print("⏰ [Cloud Run] Agendamento do Apolo 100% sob responsabilidade do Google Cloud Scheduler (sem threads duplicadas em memória).")
 
     server.serve_forever()
+

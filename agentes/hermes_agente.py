@@ -319,14 +319,54 @@ Retorne estritamente um JSON com a estrutura:
 
         elif tipo == "pdf":
             try:
-                with open(caminho_arquivo, "rb") as f_pdf:
-                    pdf_bytes = f_pdf.read()
+                tamanho_bytes = os.path.getsize(caminho_arquivo)
+                # O limite de payload inline da API Gemini/Vertex AI é de ~20MB.
+                # Para PDFs pesados (> 15MB) ou escaneados em alta resolução, extraímos
+                # as páginas informativas iniciais (e a última) como imagens nítidas (DPI 150),
+                # permitindo leitura perfeita de laudos, carimbos e datas sem estourar o limite de payload.
+                if tamanho_bytes > 15 * 1024 * 1024:
+                    import pymupdf
+                    doc = pymupdf.open(caminho_arquivo)
+                    total_p = len(doc)
+                    indices = list(range(min(4, total_p)))
+                    if total_p > 4 and (total_p - 1) not in indices:
+                        indices.append(total_p - 1)
 
-                # Gemini suporta PDFs nativamente via multimodalidade (lendo texto, imagens, escaneados e carimbos)
-                parte_pdf = types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf")
-                dados, modelo = self.chamar_ia_com_reflexao([parte_pdf], prompt)
-                return dados, modelo
+                    partes_conteudo = []
+                    for idx_p in indices:
+                        pix = doc[idx_p].get_pixmap(dpi=150)
+                        img_bytes = pix.tobytes("jpeg")
+                        partes_conteudo.append(types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"))
+                    doc.close()
+
+                    dados, modelo = self.chamar_ia_com_reflexao(partes_conteudo, prompt)
+                    return dados, modelo
+                else:
+                    with open(caminho_arquivo, "rb") as f_pdf:
+                        pdf_bytes = f_pdf.read()
+
+                    parte_pdf = types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf")
+                    dados, modelo = self.chamar_ia_com_reflexao([parte_pdf], prompt)
+                    return dados, modelo
             except Exception as e_pdf:
+                # Se falhar no envio do PDF completo (ex: payload 400 ou formatação), tenta fallback via páginas de imagem
+                try:
+                    import pymupdf
+                    doc = pymupdf.open(caminho_arquivo)
+                    total_p = len(doc)
+                    indices = list(range(min(3, total_p)))
+                    partes_conteudo = []
+                    for idx_p in indices:
+                        pix = doc[idx_p].get_pixmap(dpi=150)
+                        img_bytes = pix.tobytes("jpeg")
+                        partes_conteudo.append(types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"))
+                    doc.close()
+                    if partes_conteudo:
+                        dados, modelo = self.chamar_ia_com_reflexao(partes_conteudo, prompt)
+                        return dados, modelo
+                except Exception:
+                    pass
+
                 return {
                     "evidencias_visiveis": "Falha na leitura do PDF",
                     "categoria": "5. OUTROS",

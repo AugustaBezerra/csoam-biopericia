@@ -7,6 +7,7 @@ e injeta aprendizados prévios (Few-Shot) no raciocínio do modelo Asclépio.
 
 import os
 import json
+from datetime import datetime
 DIR_ATUAL = os.path.dirname(os.path.abspath(__file__))
 CAMINHO_MEMORIA_ASCLEPIO = os.path.join(DIR_ATUAL, "asclepio_knowledge.json")
 

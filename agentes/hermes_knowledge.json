@@ -2,7 +2,7 @@
   "versao": "1.0",
   "agente": "Hermes - Arquivista Clínico CSOAM",
   "criado_em": "2026-10-16T15:00:40.100910",
-  "ultima_atualizacao": "2026-10-22T14:22:19.007096",
+  "ultima_atualizacao": "2026-11-05T09:11:57.414221",
   "padroes_reconhecidos": {
     "sabi_inss": {
       "descricao": "Laudo Pericial SABI do INSS contendo avaliação clínica, exame físico ou indicação de incapacidade/CID",
@@ -52,6 +52,38 @@
       "categoria_anterior": "Classificação Prévia",
       "categoria_correta": "5. DIVERSOS",
       "motivo": "Estava sendo colocado em Laudos | Regra: Comprovantes de residência e contas de luz pertencem a Diversos."
+    },
+    {
+      "data": "2026-10-26T13:10:25.064761",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Supervisão Inter-Agentes",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos.",
+      "motivo": "Asclépio, apesar de ser um 'Cronista Pericial e Clínico', não apresentou nenhuma análise clínica ou pericial em seu output, focando apenas no status administrativo. Isso sugere que não utilizou ou não processou adequadamente os documentos clínicos que Hermes poderia ter catalogado. | Regra: [Mentoria Atena]: É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos."
+    },
+    {
+      "data": "2026-10-26T13:38:22.004227",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Supervisão Inter-Agentes",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "A lógica da Íris precisa ser urgentemente aprimorada para incorporar e comunicar adequadamente as inconsistências e achados críticos levantados pelo Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há uma falha significativa ou uma oportunidade de recurso identificada. A Íris deve ser capaz de traduzir as descobertas do Asclépio em alertas claros e acionáveis para o usuário final.",
+      "motivo": "A Íris reportou 'SUCESSO' geral, o que é inconsistente com a descoberta crítica do Asclépio de que a negativa do INSS por falta de carência é indevida devido ao diagnóstico de neoplasia maligna, que isenta carência. Esta pendência crucial não foi comunicada ou refletida no status da Íris. | Regra: [Mentoria Atena]: A lógica da Íris precisa ser urgentemente aprimorada para incorporar e comunicar adequadamente as inconsistências e achados críticos levantados pelo Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há uma falha significativa ou uma oportunidade de recurso identificada. A Íris deve ser capaz de traduzir as descobertas do Asclépio em alertas claros e acionáveis para o usuário final."
+    },
+    {
+      "data": "2026-10-28T15:51:04.481693",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Supervisão Inter-Agentes",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "É crucial revisar os prompts ou regras operacionais da Íris para garantir que ela interprete e comunique adequadamente alertas e pendências críticas levantadas por Asclépio, especialmente quando há indícios de erro em avaliações externas (como do INSS) ou que demandem uma ação. O status 'SUCESSO' deve ser atribuído apenas quando não houver pendências ou alertas significativos que exijam atenção ou intervenção.",
+      "motivo": "A Íris reportou 'SUCESSO' geral, o que contradiz a análise de Asclépio que identificou uma potencial falha na avaliação do INSS sobre a perda da qualidade de segurado da paciente, indicando que o período de graça deveria ser maior. Este é um alerta crítico que não foi comunicado pela Íris. | Regra: [Mentoria Atena]: É crucial revisar os prompts ou regras operacionais da Íris para garantir que ela interprete e comunique adequadamente alertas e pendências críticas levantadas por Asclépio, especialmente quando há indícios de erro em avaliações externas (como do INSS) ou que demandem uma ação. O status 'SUCESSO' deve ser atribuído apenas quando não houver pendências ou alertas significativos que exijam atenção ou intervenção."
+    },
+    {
+      "data": "2026-10-28T16:37:22.942065",
+      "usuario": "Dr. Cleverson / Equipe CSOAM",
+      "arquivo": "Supervisão Inter-Agentes",
+      "categoria_anterior": "Classificação Prévia",
+      "categoria_correta": "É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo.",
+      "motivo": "A ausência do CNIS, crucial para a análise de Asclépio, não foi resolvida ou comunicada eficazmente na etapa de Hermes para Asclépio, dado que Hermes processou um documento mas Asclépio ainda reporta a falta do CNIS. | Regra: [Mentoria Atena]: É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo."
     }
   ]
 }

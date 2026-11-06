@@ -2,7 +2,7 @@
   "versao": "1.0",
   "agente": "Atena — Mentora & Auditora de IA (CSOAM)",
   "criado_em": "2026-10-17T09:32:08.441632-04:00",
-  "ultima_atualizacao": "2026-10-22T14:22:17.912623-04:00",
+  "ultima_atualizacao": "2026-11-05T09:11:55.172178-04:00",
   "diretrizes_mentor": {
     "fuso_horario_oficial": {
       "regra": "Todas as operações, relatórios, assuntos e registros operam no fuso de Manaus - AM (America/Manaus, UTC-4).",
@@ -185,6 +185,62 @@
       "paciente": "RODRIGO CANDIDO",
       "regra_ouro": "[Mentoria Atena]: Asclépio deve revisar seus algoritmos de interpretação de datas para garantir que as informações de 'última contribuição' sejam sempre coerentes com o presente ou passado, evitando datas futuras que possam gerar confusão ou interpretações errôneas. É crucial que a precisão temporal seja impecável para a credibilidade das análises periciais.",
       "justificativa": "Asclépio deve revisar seus algoritmos de interpretação de datas para garantir que as informações de 'última contribuição' sejam sempre coerentes com o presente ou passado, evitando datas futuras que possam gerar confusão ou interpretações errôneas. É crucial que a precisão temporal seja impecável para a credibilidade das análises periciais."
+    },
+    {
+      "data": "2026-10-26T09:10:25.065254-04:00",
+      "agente_alvo": "hermes",
+      "paciente": "MANOEL SOARES",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos.",
+      "justificativa": "É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos."
+    },
+    {
+      "data": "2026-10-26T09:10:33.085502-04:00",
+      "agente_alvo": "asclepio",
+      "paciente": "MANOEL SOARES",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos.",
+      "justificativa": "É imperativo revisar os prompts e regras operacionais de Asclépio para garantir que ele realize uma análise pericial e clínica completa, utilizando todos os documentos relevantes fornecidos por Hermes. Mais criticamente, as regras de Íris devem ser ajustadas para que ela reflita fielmente todas as pendências e alertas levantados por Asclépio, especialmente aqueles que impactam negativamente o status do paciente, evitando a comunicação de 'SUCESSO' em cenários críticos."
+    },
+    {
+      "data": "2026-10-26T09:38:22.004755-04:00",
+      "agente_alvo": "hermes",
+      "paciente": "NUBIA FABIANA ANTUNES DA COSTA AUX DE COZINHA ROMERO",
+      "regra_ouro": "[Mentoria Atena]: A lógica da Íris precisa ser urgentemente aprimorada para incorporar e comunicar adequadamente as inconsistências e achados críticos levantados pelo Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há uma falha significativa ou uma oportunidade de recurso identificada. A Íris deve ser capaz de traduzir as descobertas do Asclépio em alertas claros e acionáveis para o usuário final.",
+      "justificativa": "A lógica da Íris precisa ser urgentemente aprimorada para incorporar e comunicar adequadamente as inconsistências e achados críticos levantados pelo Asclépio. Um status de 'SUCESSO' não deve ser emitido quando há uma falha significativa ou uma oportunidade de recurso identificada. A Íris deve ser capaz de traduzir as descobertas do Asclépio em alertas claros e acionáveis para o usuário final."
+    },
+    {
+      "data": "2026-10-28T11:51:04.482139-04:00",
+      "agente_alvo": "hermes",
+      "paciente": "ANDREZA DIAS DE MACEDO",
+      "regra_ouro": "[Mentoria Atena]: É crucial revisar os prompts ou regras operacionais da Íris para garantir que ela interprete e comunique adequadamente alertas e pendências críticas levantadas por Asclépio, especialmente quando há indícios de erro em avaliações externas (como do INSS) ou que demandem uma ação. O status 'SUCESSO' deve ser atribuído apenas quando não houver pendências ou alertas significativos que exijam atenção ou intervenção.",
+      "justificativa": "É crucial revisar os prompts ou regras operacionais da Íris para garantir que ela interprete e comunique adequadamente alertas e pendências críticas levantadas por Asclépio, especialmente quando há indícios de erro em avaliações externas (como do INSS) ou que demandem uma ação. O status 'SUCESSO' deve ser atribuído apenas quando não houver pendências ou alertas significativos que exijam atenção ou intervenção."
+    },
+    {
+      "data": "2026-10-28T12:37:22.942578-04:00",
+      "agente_alvo": "hermes",
+      "paciente": "DEBORAH DOS SANTOS",
+      "regra_ouro": "[Mentoria Atena]: É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo.",
+      "justificativa": "É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo."
+    },
+    {
+      "data": "2026-10-28T12:37:30.333398-04:00",
+      "agente_alvo": "asclepio",
+      "paciente": "DEBORAH DOS SANTOS",
+      "regra_ouro": "[Mentoria Atena]: É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo.",
+      "justificativa": "É crucial revisar a lógica de triagem da Íris para que ela reflita fielmente as pendências e alertas críticos levantados por Asclépio. O status 'SUCESSO' não deve ser emitido se houver informações cruciais faltando para a análise completa do caso. Além disso, aprimorar a comunicação e o fluxo de documentos entre Hermes e Asclépio é fundamental para garantir que documentos críticos como o CNIS sejam identificados, processados, ou que sua ausência seja explicitamente sinalizada e tratada como um impedimento no fluxo."
+    },
+    {
+      "data": "2026-11-03T21:44:08.738028-04:00",
+      "agente_alvo": "asclepio",
+      "paciente": "DANIELA CARLA",
+      "regra_ouro": "[Mentoria Atena]: Para Asclépio: É crucial revisar a lógica de interpretação do CNIS. Se o documento é identificado como presente ('tem_cnis: true'), mas seu conteúdo é insuficiente para uma análise completa, a saída deve ser mais granular, talvez com um campo 'cnis_detalhado_suficiente: false'. Para Íris: O status 'SUCESSO' deve ser condicional. Se Asclépio reporta incertezas, impossibilidade de determinar dados chave ou ressalvas importantes, Íris deve refletir essas informações no status geral ou em uma seção de alertas, evitando um 'SUCESSO' incondicional que mascara pendências.",
+      "justificativa": "Para Asclépio: É crucial revisar a lógica de interpretação do CNIS. Se o documento é identificado como presente ('tem_cnis: true'), mas seu conteúdo é insuficiente para uma análise completa, a saída deve ser mais granular, talvez com um campo 'cnis_detalhado_suficiente: false'. Para Íris: O status 'SUCESSO' deve ser condicional. Se Asclépio reporta incertezas, impossibilidade de determinar dados chave ou ressalvas importantes, Íris deve refletir essas informações no status geral ou em uma seção de alertas, evitando um 'SUCESSO' incondicional que mascara pendências."
+    },
+    {
+      "data": "2026-11-03T21:44:16.566530-04:00",
+      "agente_alvo": "asclepio",
+      "paciente": "DANIELA CARLA",
+      "regra_ouro": "[Mentoria Atena]: Para Asclépio: É crucial revisar a lógica de interpretação do CNIS. Se o documento é identificado como presente ('tem_cnis: true'), mas seu conteúdo é insuficiente para uma análise completa, a saída deve ser mais granular, talvez com um campo 'cnis_detalhado_suficiente: false'. Para Íris: O status 'SUCESSO' deve ser condicional. Se Asclépio reporta incertezas, impossibilidade de determinar dados chave ou ressalvas importantes, Íris deve refletir essas informações no status geral ou em uma seção de alertas, evitando um 'SUCESSO' incondicional que mascara pendências.",
+      "justificativa": "Para Asclépio: É crucial revisar a lógica de interpretação do CNIS. Se o documento é identificado como presente ('tem_cnis: true'), mas seu conteúdo é insuficiente para uma análise completa, a saída deve ser mais granular, talvez com um campo 'cnis_detalhado_suficiente: false'. Para Íris: O status 'SUCESSO' deve ser condicional. Se Asclépio reporta incertezas, impossibilidade de determinar dados chave ou ressalvas importantes, Íris deve refletir essas informações no status geral ou em uma seção de alertas, evitando um 'SUCESSO' incondicional que mascara pendências."
     }
   ]
 }

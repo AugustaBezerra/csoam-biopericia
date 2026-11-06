@@ -17,6 +17,7 @@ import os
 import sys
 import json
 import time
+import threading
 import smtplib
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
@@ -40,6 +41,37 @@ FUSO_MANAUS = ZoneInfo("America/Manaus")
 # Configurações de E-mail (compartilhadas com a infraestrutura da clínica)
 APOLO_EMAIL_REMETENTE = os.getenv("IRIS_EMAIL_REMETENTE", "iris.mensageira.csoam@gmail.com")
 APOLO_APP_PASSWORD = os.getenv("IRIS_APP_PASSWORD", "ukwnlvkieebfgsmu").replace(" ", "")
+
+def carregar_memoria_apolo() -> Dict[str, Any]:
+    """Carrega o arquivo de memória e diretrizes editoriais do Apolo."""
+    caminho = os.path.join(os.path.dirname(__file__), "apolo_memory.json")
+    if not os.path.exists(caminho):
+        caminho = "apolo_memory.json"
+    if os.path.exists(caminho):
+        try:
+            with open(caminho, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"⚠️ [Apolo] Erro ao ler memória: {e}")
+    return {}
+
+def salvar_memoria_apolo(dados: Dict[str, Any]) -> bool:
+    """Persiste dados na memória compartilhada do Apolo."""
+    caminho = os.path.join(os.path.dirname(__file__), "apolo_memory.json")
+    try:
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception as e:
+        print(f"⚠️ [Apolo] Erro ao gravar memória: {e}")
+        return False
+
+def obter_tema_preferencial() -> str:
+    """Recupera o tema preferencial ativo configurado por Karine."""
+    memoria = carregar_memoria_apolo()
+    pref = memoria.get("preferencias_agendamento", {})
+    return pref.get("tema_preferencial", "geral")
+
 
 
 # ---------------------------------------------------------
@@ -76,6 +108,16 @@ class BoletimApolo(BaseModel):
     recado_para_karine: str = Field(description="Mensagem direta, inspiradora e enxuta de Apolo para a Karine sobre o cronograma semanal de 8 gravações")
     analise_cenario_e_tendencias: str = Field(description="Panorama conciso do momento: o que está em alta nas redes sociais sobre o INSS e a síntese das notícias da semana")
     pautas: List[ItemPautaEngajamento] = Field(description="Exatamente as 8 principais pautas de alto impacto e engajamento selecionadas para a clínica")
+
+
+class ComunicadoCanalWhatsApp(BaseModel):
+    titulo_tema: str = Field(description="Título interno de identificação do comunicado (ex: Comunicado 1 - Coluna e Doença Degenerativa)")
+    texto_whatsapp_completo: str = Field(description="Texto integral 100% formatado para o Canal do WhatsApp, com quebras de linha perfeitas, emojis, Dica do Dr. Cleverson e assinatura oficial")
+
+
+class LoteComunicadosCanal(BaseModel):
+    data_formatada: str = Field(description="Data da edição no fuso de Manaus")
+    comunicados: List[ComunicadoCanalWhatsApp] = Field(description="Exatamente 2 comunicados diários completos e prontos para postar no canal")
 
 
 # ---------------------------------------------------------
@@ -795,6 +837,12 @@ Cruze as notícias recentes com as diretrizes solicitadas para o Dr. Cleverson (
         3. Gera o PDF executivo de alta fidelidade com ReportLab contendo as 8 pautas completas.
         4. Despacha o e-mail com corpo super resumido e o PDF em anexo para o destinatário.
         """
+        if not tema or tema.lower().strip() in ["geral", "todas"]:
+            tema_pref = obter_tema_preferencial()
+            if tema_pref and tema_pref.lower() not in ["geral", "todas"]:
+                print(f"🎯 [Apolo] Aplicando tema preferencial definido por Karine: '{tema_pref}'")
+                tema = tema_pref
+
         print("\n" + "=" * 75)
         print(f"☀️ APOLO — GERANDO 8 PAUTAS & ROTEIROS PARA {nome_solicitante.upper()} (TEMA: {tema.upper()})...")
         print("=" * 75)
@@ -827,12 +875,340 @@ Cruze as notícias recentes com as diretrizes solicitadas para o Dr. Cleverson (
         return {
             "status": "sucesso" if sucesso else "falha_envio",
             "tempo_s": round(tempo_total, 1),
-            "boletim": boletim,
-            "caminho_pdf": caminho_pdf,
-            "destinatario": destinatario
+            "boletim": boletim.titulo_boletim,
+            "total_pautas": len(boletim.pautas),
+            "pdf": caminho_pdf
         }
 
+    def gerar_comunicados_diarios_canal(self, tema: str = "geral") -> LoteComunicadosCanal:
+        """
+        Gera 2 comunicados diários no estilo idêntico do Dr. Cleverson para o Canal do WhatsApp.
+        """
+        if not self.client:
+            raise RuntimeError("Cliente GenAI não inicializado no Apolo.")
+
+        hoje_data = datetime.now(FUSO_MANAUS).strftime("%d/%m/%Y")
+
+        prompt = f"""
+Você é o APOLO (☀️), Co-piloto de Conteúdo e Comunicação do Dr. Cleverson Redivo (Médico Perito, CSOAM e OrientaPrev).
+
+Sua tarefa diária é criar EXATAMENTE 2 COMUNICADOS INÉDITOS E DE ALTO IMPACTO para o CANAL OFICIAL DO WHATSAPP do Dr. Cleverson ("OrientaPrev Digital | Radar Previdenciário").
+
+ESTILO OBRIGATÓRIO DO DR. CLEVERSON:
+- Começa com headline impactante em caixa alta com emoji de alerta: 🚨 [TÍTULO IMPACTANTE]
+- Introdução conversacional com 📢 apresentando a dor ou dúvida do segurado
+- Tópicos explicativos com emojis (❌, ✅ ou números 1️⃣, 2️⃣, 3️⃣) explicando a regra prática sem juridiquês
+- Seção obrigatória: 👨‍⚕️ DICA DO DR. CLEVERSON (dica médica e pericial prática)
+- Alerta preventivo com ⚠️
+- Chamada para compartilhamento com 📲
+- Assinatura oficial:
+Dr. Cleverson Redivo
+OrientaPrev Digital | Radar Previdenciário
+
+📚 Referências: [Leis, Decretos ou Portarias aplicáveis]
+
+DATA DE HOJE: {hoje_data}
+TEMA OU DIRECIONAMENTO: {tema}
+
+Crie 2 comunicados inéditos hoje variando entre os temas cruciais da clínica:
+- Benefício por Incapacidade / Auxílio-Doença / Atestmed
+- Doenças da Coluna, Ortopedia e Lesões do Trabalho
+- BPC/LOAS para Autismo (TEA) ou Deficiências e Idosos
+- Pente-fino, cancelamento indevido e como recorrer
+- Doenças Graves, Câncer e isenção de carência
+"""
+
+        for tentativa in range(1, 4):
+            for modelo in MODELOS_PREFERENCIAIS:
+                try:
+                    res = self.client.models.generate_content(
+                        model=modelo,
+                        contents=prompt,
+                        config={
+                            "response_mime_type": "application/json",
+                            "response_schema": LoteComunicadosCanal
+                        }
+                    )
+                    lote = LoteComunicadosCanal.model_validate_json(res.text)
+                    lote.data_formatada = f"{hoje_data} (Horário de Manaus)"
+                    return lote
+                except Exception as e:
+                    print(f"⚠️ [Apolo] Tentativa {tentativa} com {modelo} falhou: {e}")
+                    time.sleep(1)
+
+        raise RuntimeError("Falha ao gerar comunicados diários do canal com Gemini.")
+
+    def construir_html_email_canal(self, lote: LoteComunicadosCanal) -> str:
+        html_comunicados = ""
+        for i, com in enumerate(lote.comunicados, 1):
+            texto_formatado = com.texto_whatsapp_completo.replace("<", "&lt;").replace(">", "&gt;")
+            html_comunicados += f"""
+            <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 25px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                <div style="background-color: #002B49; color: #ffffff; padding: 12px 18px; font-weight: bold; font-size: 14px; display: flex; justify-content: space-between;">
+                    <span>📢 {com.titulo_tema}</span>
+                    <span style="color: #fde68a; font-size: 12px;">Pronto para Copiar & Colar</span>
+                </div>
+                <div style="padding: 18px; background-color: #f8fafc; font-family: monospace, 'Courier New', sans-serif; font-size: 13px; line-height: 1.6; color: #0f172a; white-space: pre-wrap; border-left: 4px solid #2563eb;">{texto_formatado}</div>
+            </div>
+            """
+
+        return f"""
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                body {{ font-family: 'Segoe UI', Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }}
+                .container {{ max-width: 680px; background-color: #ffffff; border-radius: 12px; margin: 0 auto; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }}
+                .header {{ background: linear-gradient(135deg, #002B49 0%, #004B7A 100%); padding: 30px 25px; text-align: center; color: #ffffff; }}
+                .header h1 {{ margin: 0; font-size: 20px; font-weight: 700; }}
+                .header p {{ margin: 6px 0 0 0; color: #fde68a; font-size: 13px; }}
+                .content {{ padding: 25px 30px; }}
+                .badge {{ background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; margin-bottom: 12px; }}
+                .footer {{ background-color: #f8fafc; padding: 20px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }}
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>☀️ APOLO • RADAR DO CANAL DE WHATSAPP</h1>
+                    <p>2 Comunicados Diários Prontos para Copiar e Postar • Dr. Cleverson Redivo</p>
+                </div>
+                <div class="content">
+                    <span class="badge">✓ Edição de {lote.data_formatada}</span>
+                    <p>Bom dia, <b>Dr. Cleverson</b>, <b>Karine</b> e <b>Augusta</b>!</p>
+                    <p>Aqui é o <b>Apolo</b> com os <b>2 comunicados do dia</b> para o Canal do WhatsApp do <b>OrientaPrev (Radar Previdenciário)</b>.</p>
+                    
+                    <p style="background-color: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px; font-size: 13px; color: #1e40af; border-radius: 4px;">
+                        📲 <b>Pronto para Postar:</b> Basta selecionar o texto de qualquer um dos blocos abaixo, copiar no celular ou computador e colar diretamente no Canal do WhatsApp!
+                    </p>
+
+                    <h3 style="color: #002B49; font-size: 16px; margin: 25px 0 15px 0;">📝 Comunicados de Hoje Prontos para Envio:</h3>
+
+                    {html_comunicados}
+
+                    <p style="font-size: 13px; color: #475569; margin-top: 20px;">
+                        Seguimos acelerando e fortalecendo a autoridade da clínica todos os dias! 🚀
+                    </p>
+                </div>
+                <div class="footer">
+                    <b>☀️ Apolo — Co-Piloto de Inteligência de Conteúdo & Redes Sociais</b><br/>
+                    Disparado via 🌈 Íris Mensageira CSOAM • Manaus/AM
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+
+    def enviar_comunicados_canal_email(self, lote: LoteComunicadosCanal, destinatarios: Optional[List[str]] = None) -> bool:
+        if not APOLO_EMAIL_REMETENTE or not APOLO_APP_PASSWORD:
+            print("⚠️ [Apolo] Credenciais de e-mail ausentes no ambiente.")
+            return False
+
+        dests = destinatarios or ["credivo75@gmail.com", "cr.equipe02@gmail.com", "august.engcomp@gmail.com"]
+        corpo_html = self.construir_html_email_canal(lote)
+
+        msg = MIMEMultipart("alternative")
+        msg["From"] = f"☀️ Apolo (via Íris CSOAM) <{APOLO_EMAIL_REMETENTE}>"
+        msg["To"] = dests[0]
+        if len(dests) > 1:
+            msg["Cc"] = ", ".join(dests[1:])
+        msg["Subject"] = f"☀️ [APOLO • CANAL WHATSAPP] 2 Comunicados de Hoje Prontos para Postar — {lote.data_formatada}"
+        msg.attach(MIMEText(corpo_html, "html", "utf-8"))
+
+        try:
+            with smtplib.SMTP("smtp.gmail.com", 587) as server:
+                server.starttls()
+                server.login(APOLO_EMAIL_REMETENTE, APOLO_APP_PASSWORD)
+                server.send_message(msg, to_addrs=dests)
+            print(f"✨ [Apolo] Comunicados diários enviados com sucesso para: {dests}!")
+            return True
+        except Exception as e:
+            print(f"❌ [Apolo] Falha ao enviar comunicados do canal por e-mail: {e}")
+            return False
+
+    def processar_rotina_diaria_canal(self, destinatarios: Optional[List[str]] = None, tema: str = "geral") -> Dict[str, Any]:
+        """Ciclo completo de geração e disparo dos 2 comunicados diários do canal."""
+        if not tema or tema.lower().strip() in ["geral", "todas"]:
+            tema_pref = obter_tema_preferencial()
+            if tema_pref and tema_pref.lower() not in ["geral", "todas"]:
+                print(f"🎯 [Apolo] Aplicando tema preferencial definido por Karine para o canal: '{tema_pref}'")
+                tema = tema_pref
+
+        inicio = time.time()
+        print("\n" + "=" * 75)
+        print(f"☀️ APOLO — GERANDO 2 COMUNICADOS DIÁRIOS PARA O CANAL DO WHATSAPP (08h MANAUS - TEMA: {tema.upper()})...")
+        print("=" * 75)
+
+        lote = self.gerar_comunicados_diarios_canal(tema=tema)
+        sucesso = self.enviar_comunicados_canal_email(lote, destinatarios=destinatarios)
+
+        tempo_total = time.time() - inicio
+        return {
+            "status": "sucesso" if sucesso else "falha_envio",
+            "tempo_s": round(tempo_total, 1),
+            "data": lote.data_formatada,
+            "total_comunicados": len(lote.comunicados)
+        }
+
+
+def processar_chat_apolo(
+    mensagem: str,
+    historico: Optional[List[Dict[str, str]]] = None,
+    user_name: str = "Karine",
+    executar_workers_sync: bool = False
+) -> Dict[str, Any]:
+    """
+    Processador conversacional inteligente do Apolo para o chat web.
+    Equipado com Function Calling (Tools) para executar ações reais:
+    - Envio sob demanda de Boletim Semanal com 8 pautas e PDF por e-mail.
+    - Envio sob demanda de 2 Comunicados Diários para o Canal do WhatsApp.
+    - Gravação e atualização de preferências de agendamento e temas.
+    """
+    client = inicializar_cliente_genai()
+    if not client:
+        return {
+            "reply": "⚠️ Ops! Não consegui conectar ao serviço de inteligência artificial no momento. Por favor tente novamente.",
+            "action_executed": None,
+            "action_details": None
+        }
+
+    memoria = carregar_memoria_apolo()
+    memoria_str = json.dumps(memoria, ensure_ascii=False, indent=2)
+
+    acoes_executadas = []
+
+    def enviar_boletim_pautas(tema: str = "geral", destinatario: str = "cr.equipe02@gmail.com") -> Dict[str, Any]:
+        """Dispara o boletim de notícias e criação de conteúdo do Apolo por e-mail com 8 pautas completas, roteiros de 60s para o Dr. Cleverson (@drcleversonredivo) e PDF oficial anexado. Destinatário padrão da Karine: cr.equipe02@gmail.com."""
+        apolo_inst = ApoloNoticias()
+        detalhes = {
+            "acao": "enviar_boletim_pautas",
+            "tema": tema,
+            "destinatario": destinatario
+        }
+        acoes_executadas.append(detalhes)
+        if executar_workers_sync:
+            apolo_inst.processar_solicitacao_noticias(destinatario=destinatario, tema=tema, nome_solicitante=user_name)
+        else:
+            threading.Thread(
+                target=apolo_inst.processar_solicitacao_noticias,
+                args=(destinatario, tema, "Boletim de Notícias e Conteúdo CSOAM", user_name),
+                daemon=True
+            ).start()
+        return {
+            "status": "iniciado",
+            "mensagem": f"O boletim com 8 pautas sobre '{tema}' e o PDF oficial com ReportLab começaram a ser gerados e serão entregues no e-mail {destinatario} em instantes!"
+        }
+
+    def enviar_comunicados_canal(tema: str = "geral", destinatarios: str = "credivo75@gmail.com, cr.equipe02@gmail.com, august.engcomp@gmail.com") -> Dict[str, Any]:
+        """Gera e envia por e-mail os 2 comunicados diários do Canal do WhatsApp ('OrientaPrev Digital | Radar Previdenciário') no formato oficial com emojis, Dica do Dr. Cleverson e referências de leis. Destinatários padrão: credivo75@gmail.com, cr.equipe02@gmail.com, august.engcomp@gmail.com."""
+        apolo_inst = ApoloNoticias()
+        dests = [d.strip() for d in destinatarios.split(",") if d.strip()]
+        detalhes = {
+            "acao": "enviar_comunicados_canal",
+            "tema": tema,
+            "destinatarios": dests
+        }
+        acoes_executadas.append(detalhes)
+        if executar_workers_sync:
+            apolo_inst.processar_rotina_diaria_canal(destinatarios=dests, tema=tema)
+        else:
+            threading.Thread(
+                target=apolo_inst.processar_rotina_diaria_canal,
+                args=(dests, tema),
+                daemon=True
+            ).start()
+        return {
+            "status": "iniciado",
+            "mensagem": f"Os 2 comunicados diários sobre '{tema}' começaram a ser elaborados com a Dica do Dr. Cleverson e serão enviados por e-mail para: {', '.join(dests)}."
+        }
+
+    def salvar_preferencias_agendamento(tema_preferencial: Optional[str] = None, horario_preferencial: Optional[str] = None, dias_semana: Optional[str] = None, observacoes: Optional[str] = None) -> Dict[str, Any]:
+        """Salva ou atualiza as preferências da Karine sobre temas prioritários, horários ou dias de envio para as futuras gerações automáticas de notícias, pautas e comunicados da clínica."""
+        mem = carregar_memoria_apolo()
+        if "preferencias_agendamento" not in mem:
+            mem["preferencias_agendamento"] = {}
+        if tema_preferencial:
+            mem["preferencias_agendamento"]["tema_preferencial"] = tema_preferencial
+        if horario_preferencial:
+            mem["preferencias_agendamento"]["horario_preferencial"] = horario_preferencial
+        if dias_semana:
+            mem["preferencias_agendamento"]["dias_semana"] = [d.strip() for d in dias_semana.split(",") if d.strip()]
+        if observacoes:
+            mem["preferencias_agendamento"]["observacoes"] = observacoes
+        mem["preferencias_agendamento"]["atualizado_em"] = datetime.now(FUSO_MANAUS).isoformat()
+        salvar_memoria_apolo(mem)
+        detalhes = {
+            "acao": "salvar_preferencias_agendamento",
+            "tema_preferencial": tema_preferencial,
+            "horario_preferencial": horario_preferencial,
+            "observacoes": observacoes
+        }
+        acoes_executadas.append(detalhes)
+        return {
+            "status": "sucesso",
+            "mensagem": f"Preferência de agendamento registrada na memória permanente: tema='{tema_preferencial or 'mantido'}', horário='{horario_preferencial or 'mantido'}'."
+        }
+
+    system_instruction = f"""Você é o APOLO (☀️), agente inteligente de comunicação, redes sociais, parceiro criativo e braço direito da KARINE na produção de conteúdo e estratégia digital da CSOAM e do Dr. Cleverson Redivo (@drcleversonredivo).
+
+SUA INTERLOCUTORA:
+Você está conversando diretamente com a {user_name} (e-mail dela: {memoria.get('interlocutora_principal', {}).get('email', 'cr.equipe02@gmail.com')}), a coordenadora de marketing e conteúdo da clínica.
+Trate-a com muito carinho, respeito, entusiasmo profissional e parceria ágil.
+
+DIRETRIZES CONVERSACIONAIS NO CHAT:
+1. Converse como um colega de trabalho humano, prestativo e carinhoso.
+2. NUNCA despeje listas robóticas do seu manual ou diretrizes técnicas sem que ela peça.
+3. Se ela disser um "oi", "olá", "bom dia", responda de forma natural, calorosa e curta (ex: "Oi, Karine! ☀️ Tudo ótimo por aqui! Prontíssimo para te ajudar. O que vamos criar hoje? Um roteiro de vídeo, um comunicado para o canal ou quer debater alguma ideia?").
+4. Se ela pedir um roteiro de vídeo, entregue no estilo do Dr. Cleverson: Gancho de 3s (ação visual + frase falada), desenvolvimento de 30s sem juridiquês, Posicionamento/Dica de Ouro de 15s e CTA de 10s.
+5. Se ela pedir para enviar pautas, boletim ou comunicados por e-mail, USE AS FERRAMENTAS DISPONÍVEIS para acionar os envios reais!
+6. Se ela pedir para alterar temas dos próximos disparos ou configurar preferências de agendamento (ex: "a partir de agora foque em BPC/LOAS", "quero receber notícias sobre tal coisa"), USE A FERRAMENTA salvar_preferencias_agendamento para gravar isso na sua memória!
+
+MEMÓRIA PERSISTENTE E DIRETRIZES DA CLÍNICA:
+{memoria_str}
+"""
+
+    history_contents = []
+    if historico:
+        for h in historico[-6:]:
+            role = "user" if h.get("role") == "user" else "model"
+            text = h.get("content", "")
+            if text:
+                history_contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text)]))
+
+    tools = [enviar_boletim_pautas, enviar_comunicados_canal, salvar_preferencias_agendamento]
+
+    for modelo in MODELOS_PREFERENCIAIS:
+        try:
+            chat = client.chats.create(
+                model=modelo,
+                history=history_contents if history_contents else None,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    tools=tools
+                )
+            )
+            resp = chat.send_message(mensagem)
+            resposta_texto = resp.text or ""
+            return {
+                "reply": resposta_texto,
+                "action_executed": acoes_executadas[0]["acao"] if acoes_executadas else None,
+                "action_details": acoes_executadas[0] if acoes_executadas else None,
+                "todas_acoes": acoes_executadas,
+                "model": f"{modelo} (Google Cloud Vertex AI)"
+            }
+        except Exception as e:
+            print(f"⚠️ [Apolo Chat] Erro com modelo {modelo}: {e}")
+            time.sleep(1)
+
+    return {
+        "reply": "Oi, Karine! ☀️ Tive uma instabilidade passageira ao processar sua solicitação no Vertex AI. Poderia repetir por gentileza?",
+        "action_executed": None,
+        "action_details": None
+    }
+
 ApoloAgente = ApoloNoticias
+
 
 
 if __name__ == "__main__":
