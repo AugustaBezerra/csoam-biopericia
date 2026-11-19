@@ -266,6 +266,67 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                 "formato": "8 Pautas + Roteiros de Vídeo + Legendas + Dicas de Produção + PDF Executivo",
                 "referencia_estilo": "@drcleversonredivo (Dr. Cleverson Redivo)"
             })
+        elif self.path.startswith("/apolo/livros/download"):
+            from urllib.parse import urlparse, parse_qs
+            query = parse_qs(urlparse(self.path).query)
+            arquivo = query.get("arquivo", [None])[0]
+            if not arquivo:
+                self._responder_json(400, {"erro": "Parâmetro 'arquivo' obrigatório."})
+                return
+
+            arquivo_seguro = os.path.basename(arquivo)
+            locais_busca = [
+                "/home/augusta/Documents/Comunicação/livros/livros_personalizados",
+                "/tmp/livros_personalizados",
+                os.path.join(PROJECT_ROOT, "recursos", "livros"),
+                "/home/augusta/Documents/Comunicação/livros"
+            ]
+            caminho_final = None
+            for pasta in locais_busca:
+                p = os.path.join(pasta, arquivo_seguro)
+                if os.path.exists(p) and os.path.isfile(p):
+                    caminho_final = p
+                    break
+
+            if not caminho_final:
+                self._responder_json(404, {"erro": f"Arquivo '{arquivo_seguro}' não encontrado."})
+                return
+
+            try:
+                with open(caminho_final, "rb") as f:
+                    conteudo = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", f'attachment; filename="{arquivo_seguro}"')
+                self.send_header("Content-Length", str(len(conteudo)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(conteudo)
+            except Exception as e:
+                self._responder_json(500, {"erro": str(e)})
+            return
+        elif self.path == "/apolo/livros/listar":
+            try:
+                from urllib.parse import quote
+                pasta_saida = "/home/augusta/Documents/Comunicação/livros/livros_personalizados"
+                if not os.path.exists(pasta_saida):
+                    pasta_saida = "/tmp/livros_personalizados"
+                arquivos = []
+                if os.path.exists(pasta_saida):
+                    for f in sorted(os.listdir(pasta_saida)):
+                        if f.endswith(".pdf"):
+                            arquivos.append({
+                                "arquivo": f,
+                                "tamanho_mb": round(os.path.getsize(os.path.join(pasta_saida, f)) / (1024 * 1024), 2),
+                                "download_url": f"/apolo/livros/download?arquivo={quote(f)}"
+                            })
+                self._responder_json(200, {
+                    "total": len(arquivos),
+                    "livros": arquivos
+                })
+            except Exception as e:
+                self._responder_json(500, {"erro": str(e)})
+            return
         else:
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -411,6 +472,52 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
             except Exception as e:
                 print(f"❌ [Apolo Gateway] Erro no processamento do chat: {e}")
                 self._responder_json(500, {"error": str(e)})
+            return
+
+        # Rota de Upload de Novos Livros Matrizes (Clipe 📎 do Web Apolo)
+        if self.path in ("/apolo/livros/upload", "/livros/upload"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            if content_len <= 0:
+                self._responder_json(400, {"erro": "Corpo da requisição vazio."})
+                return
+
+            post_body = self.rfile.read(content_len)
+            nome_arquivo_header = self.headers.get("X-File-Name", "novo_livro_matriz.pdf")
+            from urllib.parse import unquote
+            nome_arquivo = os.path.basename(unquote(nome_arquivo_header))
+            if not nome_arquivo.lower().endswith(".pdf"):
+                nome_arquivo += ".pdf"
+
+            pasta_destino = os.path.join(PROJECT_ROOT, "recursos", "livros")
+            os.makedirs(pasta_destino, exist_ok=True)
+            caminho_salvo = os.path.join(pasta_destino, nome_arquivo)
+
+            try:
+                with open(caminho_salvo, "wb") as f:
+                    f.write(post_body)
+                print(f"📚 [Apolo Upload] Novo livro matriz recebido com sucesso: {nome_arquivo} ({len(post_body)} bytes)")
+
+                # Registra na memória do Apolo
+                try:
+                    from apolo_agente import carregar_memoria_apolo, salvar_memoria_apolo
+                    mem = carregar_memoria_apolo()
+                    if "livros_cadastrados" not in mem:
+                        mem["livros_cadastrados"] = []
+                    if nome_arquivo not in mem["livros_cadastrados"]:
+                        mem["livros_cadastrados"].append(nome_arquivo)
+                        salvar_memoria_apolo(mem)
+                except Exception as me:
+                    print(f"⚠️ [Apolo Upload] Erro ao registrar na memória: {me}")
+
+                self._responder_json(200, {
+                    "status": "sucesso",
+                    "mensagem": f"Livro matriz '{nome_arquivo}' recebido e cadastrado com sucesso na biblioteca do Apolo!",
+                    "arquivo": nome_arquivo,
+                    "tamanho_bytes": len(post_body)
+                })
+            except Exception as e:
+                print(f"❌ [Apolo Upload] Erro ao salvar matriz: {e}")
+                self._responder_json(500, {"erro": str(e)})
             return
 
         # Rota Padrão: Processamento de Pacientes (Hermes + Asclépio + Íris)

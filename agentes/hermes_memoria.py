@@ -122,6 +122,21 @@ class HermesMemoria:
             for c in correcoes[-5:]:
                 linhas.append(f"- Arquivo similar a '{c['arquivo']}': classificado por humanos como '{c['categoria_correta']}'. Motivo: {c.get('motivo', 'Conferência clínica')}")
 
+        # Injeta ativamente as diretrizes e regras de ouro ensinadas pela Mentora Atena
+        caminho_atena = os.path.join(DIR_ATUAL, "atena_knowledge.json")
+        if os.path.exists(caminho_atena):
+            try:
+                with open(caminho_atena, "r", encoding="utf-8") as f_at:
+                    d_atena = json.load(f_at)
+                    licoes = d_atena.get("licoes_distribuidas", [])
+                    regras_hermes = [l["regra_ouro"] for l in licoes if l.get("agente_alvo") in ("hermes", "geral")]
+                    if regras_hermes:
+                        linhas.append("\nDIRETRIZES ATIVAS DA MENTORA ATENA (REGRAS DE OURO VIGENTES):")
+                        for r in regras_hermes[-5:]:
+                            linhas.append(f"- [Diretriz Vigente]: {r}")
+            except Exception:
+                pass
+
         return "\n".join(linhas)
 
     def sincronizar_com_drive(self, service, id_pasta_memoria: str) -> bool:

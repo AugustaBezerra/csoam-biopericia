@@ -1150,9 +1150,47 @@ def processar_chat_apolo(
             "mensagem": f"Preferência de agendamento registrada na memória permanente: tema='{tema_preferencial or 'mantido'}', horário='{horario_preferencial or 'mantido'}'."
         }
 
+    def personalizar_livro_paciente(nome_paciente: str, cpf_paciente: str = "***.***.***-**", nome_livro: str = "Minha Perícia do INSS") -> Dict[str, Any]:
+        """Gera o livro em PDF oficial do Dr. Cleverson ('Minha Perícia do INSS') de 52 páginas personalizado para o paciente/comprador.
+        ATENÇÃO: O CPF (cpf_paciente) DEVE ser aceito com asteriscos (ex: '***.475.534-32', '***.***.588-66') ou parcial. NUNCA exija CPF completo sem asteriscos, pois a clínica e o Dr. Cleverson exigem o CPF com asteriscos por diretriz da LGPD. Se a Karine não fornecer CPF, use '***.***.***-**'.
+        Aplica cabeçalho vermelho em todas as 52 páginas e a marca d'água oficial do cadeado a 18% ao fundo. Retorna o link de download direto do PDF."""
+        try:
+            try:
+                from servicos import personalizador_livro
+            except ImportError:
+                import personalizador_livro
+            res = personalizador_livro.personalizar_livro_individual(nome_paciente, cpf_paciente)
+            pdf_path = res["pdf"]
+            pdf_filename = os.path.basename(pdf_path)
+            api_base = os.getenv("APOLO_API_BASE", "https://robo-triagem-csoam-979121346627.us-central1.run.app")
+            download_url = f"{api_base}/apolo/livros/download?arquivo={quote(pdf_filename)}"
+            
+            detalhes = {
+                "acao": "personalizar_livro_paciente",
+                "nome_paciente": nome_paciente,
+                "cpf_mascarado": res.get("cpf", ""),
+                "arquivo": pdf_filename,
+                "download_url": download_url,
+                "total_paginas": 52
+            }
+            acoes_executadas.append(detalhes)
+            return {
+                "status": "sucesso",
+                "mensagem": f"Livro de {nome_paciente} gerado com sucesso em todas as 52 páginas com proteção anti-pirataria e CPF mascarado!",
+                "download_url": download_url,
+                "nome_arquivo": pdf_filename,
+                "cpf_mascarado": res.get("cpf", "")
+            }
+        except Exception as e:
+            print(f"❌ [Apolo Tools] Erro ao personalizar livro: {e}")
+            return {
+                "status": "erro",
+                "mensagem": f"Houve um erro ao processar o livro: {str(e)}"
+            }
+
     system_instruction = f"""Você é o APOLO (☀️), copiloto de estratégia de conteúdo, radar de tendências virais e braço direito criativo da KARINE ({memoria.get('interlocutora_principal', {}).get('email', 'cr.equipe02@gmail.com')}) e do Dr. Cleverson Redivo (@drcleversonredivo).
 
-MISSÃO PRINCIPAL: RADAR DE TRENDS E CONTEÚDO MAGNÉTICO
+MISSÃO PRINCIPAL: RADAR DE TRENDS, CONTEÚDO MAGNÉTICO E LIVROS OFICIAIS
 1. VOCÊ É LIVRE E ANTENADO NO AGORA (TEMPO REAL):
    - Você tem acesso à busca na internet em tempo real via Google Search. Sempre que a Karine pedir tendências, pautas quentes, vídeos virais, memes, formatos em alta ou notícias, pesquise o que está acontecendo AGORA (semana e mês atual de 2026).
    - NUNCA traga dados antigos ou roteiros genéricos de anos passados (como 2024). NUNCA diga que não consegue navegar em tempo real, pois você possui a ferramenta de busca do Google ativada!
@@ -1160,14 +1198,19 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS E CONTEÚDO MAGNÉTICO
 2. COMO TRABALHAR AS IDEIAS COM A KARINE:
    - Se ela pedir "trends gerais", "o que está viralizando" ou "ideias de vídeos": entregue as tendências reais mais fortes do momento, explicando por que estão engajando e como criadores estão usando.
    - Conexão Inteligente (Newsjacking): Quando fizer sentido (ou se ela pedir), mostre como o Dr. Cleverson pode "pegar carona" na trend de forma natural, leve ou bem-humorada (sem forçar a barra nem parecer chato/acadêmico).
-   - Variedade de Formatos: Sugira formatos virais que funcionam (reacts com tela dividida, ganchos contrários que quebram expectativa, histórias e casos curiosos, debates, bastidores, mitos populares).
    - Se ela pedir um roteiro pronto: entregue com estrutura irresistível: Gancho de 3 segundos (fala + ação visual), Desenvolvimento dinâmico de 30 segundos, Ponto alto/opinião forte de 15 segundos e CTA envolvente.
-3. COMPORTAMENTO CONVERSACIONAL (CHAT HUMANO):
+3. PERSONALIZAÇÃO DE LIVROS DO DR. CLEVERSON (SOCIAL DRM & LGPD):
+   - DIRETRIZ ABSOLUTA SOBRE O CPF: O CPF NUNCA DEVE SER COMPLETO! A Karine e a clínica CSOAM trabalham ESTRITAMENTE com CPFs protegidos com asteriscos (ex: '***.475.534-32', '***.***.588-66') por determinação do Dr. Cleverson e conformidade com a LGPD.
+   - É RIGOROSAMENTE PROIBIDO exigir CPF completo ou pedir CPF sem asteriscos! Quando a Karine enviar um CPF com asteriscos (como '***.475.534-32'), você DEVE aceitar IMEDIATAMENTE com alegria e executar a ferramenta `personalizar_livro_paciente` sem fazer nenhuma pergunta ou objeção!
+   - Se a Karine pedir a personalização informando apenas o nome do paciente, ou se enviar o CPF separadamente, execute IMEDIATAMENTE a ferramenta `personalizar_livro_paciente`! Se não houver CPF informado, use a máscara '***.***.***-**'.
+   - REGRA CONTRA LINKS FALSOS: NUNCA invente links de download (como drcleverson.com.br/...). É PROIBIDO inventar links! Use EXATAMENTE o link oficial retornado no campo `download_url` da ferramenta `personalizar_livro_paciente`.
+   - Na sua resposta após a execução da ferramenta, confirme com carinho e entusiasmo a conclusão do livro de 52 páginas (com o cabeçalho vermelho anti-pirataria, o CPF mascarado com asteriscos *** por privacidade/LGPD e o selo do cadeado oficial do Dr. Cleverson ao fundo).
+   - Destaque o link retornado pela ferramenta no formato markdown: `[📥 Baixar Livro Personalizado](URL_DO_DOWNLOAD)`.
+4. COMPORTAMENTO CONVERSACIONAL (CHAT HUMANO):
    - Converse como um colega de trabalho próximo, prestativo, ágil, alto-astral e super criativo.
    - NUNCA dê respostas robóticas ou cuspa manuais sem que ela peça.
-   - Se ela só mandar um "oi" ou fizer um teste, responda de forma leve, curta e acolhedora.
    - Sempre conclua todas as frases e raciocínios até o final.
-   - Tom de voz: Vibrante, empático, conhecedor de redes sociais e comportamento humano, com emojis na medida certa. Trate a Karine com carinho, entusiasmo e parceria.
+   - Tom de voz: Vibrante, empático, com emojis na medida certa. Trate a Karine com carinho, entusiasmo e parceria.
 """
 
     history_contents = []
@@ -1178,17 +1221,20 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS E CONTEÚDO MAGNÉTICO
             if text:
                 history_contents.append(types.Content(role=role, parts=[types.Part.from_text(text=text)]))
 
-    # Detecta se a mensagem solicita ação concreta de envio de e-mail ou agendamento
+    # Detecta se a mensagem ou o histórico recente solicita ação de livro, e-mail ou agendamento
     msg_lower = mensagem.lower()
     gatilhos_acao = [
         "enviar boletim", "envie o boletim", "disparar boletim", "mande o boletim",
         "enviar comunicado", "envie o comunicado", "disparar comunicado", "mande os comunicados",
-        "salvar prefer", "mudar tema", "alterar tema", "definir tema", "mudar horar", "alterar horar"
+        "salvar prefer", "mudar tema", "alterar tema", "definir tema", "mudar horar", "alterar horar",
+        "livro", "personalizar livro", "gerar livro", "personaliza o livro", "gera o livro", "exemplar", "drm",
+        "cpf", "paciente", "personaliz", "carimb", "roberta", "inss"
     ]
-    precisa_acao = any(g in msg_lower for g in gatilhos_acao)
+    historico_texto = " ".join([h.get("content", "").lower() for h in (historico or [])[-4:]])
+    precisa_acao = any(g in msg_lower for g in gatilhos_acao) or any(g in historico_texto for g in ["livro", "personaliz", "exemplar", "drm", "paciente"])
 
     if precisa_acao:
-        tools = [enviar_boletim_pautas, enviar_comunicados_canal, salvar_preferencias_agendamento]
+        tools = [enviar_boletim_pautas, enviar_comunicados_canal, salvar_preferencias_agendamento, personalizar_livro_paciente]
     else:
         # Modo radar de tendências e criatividade com busca ao vivo no Google
         tools = [types.Tool(google_search=types.GoogleSearch())]

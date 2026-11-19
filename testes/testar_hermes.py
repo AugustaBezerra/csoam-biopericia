@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp_dir:
         categoria_anterior="5. OUTROS",
         categoria_correta="2. RECEITAS MÉDICAS",
         motivo="Identificado carimbo de médico e receita de Losartana",
-        usuario="Aldrya (Secretária)"
+        usuario="Aldrya (Assistente Social)"
     )
     
     few_shot = mem.obter_instrucoes_few_shot()

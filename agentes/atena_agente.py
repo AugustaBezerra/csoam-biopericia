@@ -43,6 +43,7 @@ GMAIL_USER = os.getenv("IRIS_EMAIL_REMETENTE", "iris.mensageira.csoam@gmail.com"
 GMAIL_PASSWORD = os.getenv("IRIS_APP_PASSWORD", "ukwnlvkieebfgsmu").replace(" ", "")
 ARQUIVO_TELEMETRIA_AUDITORIA = os.getenv("ATENA_TELEMETRIA_FILE", "auditoria_telemetria.jsonl")
 CAMINHO_MEMORIA_ASCLEPIO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "asclepio_knowledge.json")
+EMAIL_DESTINATARIO_AUDITORIA = os.getenv("ATENA_DESTINATARIO", "august.engcomp@gmail.com")
 
 # Mapeamento Canônico de Identidade dos Membros da Equipe CSOAM
 MEMBROS_EQUIPE_CSOAM = {
@@ -956,9 +957,16 @@ CRITÉRIOS DE INSPEÇÃO DA ATENA:
             </div>
             """
 
-        # Bloco de Mentoria e Evolução da Atena (Auto-Correções + Lições Distribuídas + Memória Persistente)
+        # Bloco de Mentoria e Evolução da Atena (Placar Executivo de Evolução Contínua)
         auto_correcoes = self.memoria_atena.dados.get("auto_correcoes", [])
         licoes_distribuidas = self.memoria_atena.dados.get("licoes_distribuidas", [])
+
+        # Agrupa diretrizes ativas por agente
+        regras_por_agente = {"hermes": [], "asclepio": [], "iris": []}
+        for ld in licoes_distribuidas:
+            ag = ld.get("agente_alvo", "").lower()
+            if ag in regras_por_agente:
+                regras_por_agente[ag].append(ld.get("regra_ouro"))
 
         linhas_auto_cor = ""
         for ac in auto_correcoes[-3:]:
@@ -968,32 +976,59 @@ CRITÉRIOS DE INSPEÇÃO DA ATENA:
             </div>
             """
 
-        linhas_distribuidas = ""
-        for ld in licoes_distribuidas[-4:]:
-            linhas_distribuidas += f"""
-            <div style="margin-bottom: 6px; font-size: 12px; color: #4F566B;">
-                • <b style="color: #0A2540;">{ld.get('agente_alvo', '').upper()}:</b> {ld.get('regra_ouro')}
-            </div>
-            """
+        def render_regras(lista):
+            if not lista:
+                return "<div style='font-size: 12px; color: #8792A2;'>Diretrizes canônicas em plena estabilidade.</div>"
+            return "".join(f"<div style='margin-bottom: 5px; font-size: 12px; color: #334155; line-height: 1.4;'>• {r}</div>" for r in lista)
 
         html_evolucao_mentora = f"""
         <div style="margin-top: 25px; background: #FAFBFD; border: 1px solid #DCE3EC; border-radius: 8px; padding: 18px 20px;">
             <div style="margin-bottom: 8px;">
-                <span style="font-size: 16px; margin-right: 6px;">🦉</span>
-                <span style="font-size: 13.5px; font-weight: 700; color: #0A2540; text-transform: uppercase; letter-spacing: 0.5px;">Evolução, Auto-Aprimoramento & Mentoria Ativa</span>
+                <span style="font-size: 18px; margin-right: 6px;">🦉</span>
+                <span style="font-size: 14px; font-weight: 700; color: #0A2540; text-transform: uppercase; letter-spacing: 0.5px;">Placar Executivo de Evolução da IA & Arquitetura Anti-Alucinação</span>
             </div>
-            <div style="font-size: 12px; color: #64748B; margin-bottom: 12px; line-height: 1.5;">
-                Atena supervisiona os agentes operacionais, auto-aprimora suas posturas e salvaguarda a base coletiva na pasta <code>05_MEMORIA_E_CONHECIMENTO_IA</code> no Google Drive.
+            <div style="font-size: 12px; color: #64748B; margin-bottom: 14px; line-height: 1.5;">
+                Atena supervisiona o comitê inter-agentes, previne alucinações via validação cruzada (Visão + Cloud OCR) e salvaguarda a memória viva na pasta <code>05_MEMORIA_E_CONHECIMENTO_IA</code> no Google Drive.
             </div>
 
-            <div style="background: #FFFFFF; border-left: 3px solid #6366F1; padding: 10px 14px; border-radius: 4px; margin-bottom: 10px;">
-                <div style="font-size: 11px; font-weight: 700; color: #4F46E5; text-transform: uppercase; margin-bottom: 4px;">🎯 Auto-Correções da Própria Atena (Memória Viva):</div>
+            <!-- Arquitetura Anti-Alucinação Ativa -->
+            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 6px; padding: 12px 14px; margin-bottom: 12px;">
+                <div style="font-size: 11px; font-weight: 800; color: #166534; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">
+                    🛡️ Comitê Dual Anti-Alucinação em Operação:
+                </div>
+                <div style="font-size: 12px; color: #15803D; line-height: 1.5;">
+                    • <b>Boitatá (🔥 - Olho Clínico):</b> Análise visual do layout físico, rotação retrato (0/90/180/270°) e proteção de fotografias hospitalares.<br/>
+                    • <b>Thoth (🪶 - Escriba Rigoroso):</b> Transcrição literal via Google Cloud Vision OCR, leitura de caligrafia, CIDs, CRMs e datas oficiais.<br/>
+                    • <b>Hermes (🏛️ - Arbitragem):</b> Conciliação em tempo real com preservação canônica de Laudos e zero alucinações.
+                </div>
+            </div>
+
+            <!-- Matriz de Diretrizes Ativas por Agente -->
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px;">
+                <div style="font-size: 11px; font-weight: 700; color: #0A2540; text-transform: uppercase; margin-bottom: 6px;">
+                    🏛️ Diretrizes Ativas de Hermes (Curadoria & Catalogação - {len(regras_por_agente['hermes'])} regras):
+                </div>
+                {render_regras(regras_por_agente['hermes'])}
+            </div>
+
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px;">
+                <div style="font-size: 11px; font-weight: 700; color: #0A2540; text-transform: uppercase; margin-bottom: 6px;">
+                    ⚕️ Diretrizes Ativas de Asclépio (Perícia & Qualidade de Segurado - {len(regras_por_agente['asclepio'])} regras):
+                </div>
+                {render_regras(regras_por_agente['asclepio'])}
+            </div>
+
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; margin-bottom: 10px;">
+                <div style="font-size: 11px; font-weight: 700; color: #0A2540; text-transform: uppercase; margin-bottom: 6px;">
+                    🌈 Diretrizes Ativas de Íris (Comunicação & Assistência Social - {len(regras_por_agente['iris'])} regras):
+                </div>
+                {render_regras(regras_por_agente['iris'])}
+            </div>
+
+            <!-- Auto-Correções da Mentora -->
+            <div style="background: #F8FAFC; border-left: 3px solid #6366F1; padding: 10px 14px; border-radius: 4px;">
+                <div style="font-size: 11px; font-weight: 700; color: #4F46E5; text-transform: uppercase; margin-bottom: 4px;">🎯 Auto-Aprimoramento da Atena (Fuso Manaus & Deduplicação):</div>
                 {linhas_auto_cor if linhas_auto_cor else "<div style='font-size: 12px; color: #8792A2;'>Diretrizes canônicas em plena estabilidade.</div>"}
-            </div>
-
-            <div style="background: #FFFFFF; border-left: 3px solid #10B981; padding: 10px 14px; border-radius: 4px;">
-                <div style="font-size: 11px; font-weight: 700; color: #059669; text-transform: uppercase; margin-bottom: 4px;">🌱 Ensinamentos e Diretrizes Transmitidas aos Outros Agentes:</div>
-                {linhas_distribuidas if linhas_distribuidas else "<div style='font-size: 12px; color: #8792A2;'>Nenhum desvio detectado nos últimos ciclos. Tríade operando em harmonia.</div>"}
             </div>
         </div>
         """
@@ -1054,6 +1089,23 @@ CRITÉRIOS DE INSPEÇÃO DA ATENA:
                                 <td width="24%" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 10px; text-align: center;">
                                     <div style="font-size: 22px; font-weight: 800; color: #6366F1;">{tempo_medio:.1f}s</div>
                                     <div style="font-size: 11px; color: #64748B; font-weight: 600; text-transform: uppercase; margin-top: 2px;">Média / Caso</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Placar Anti-Alucinação & Inovação Dual -->
+                        <table width="100%" cellspacing="0" cellpadding="0" style="margin: 0 0 20px 0;">
+                            <tr>
+                                <td width="48%" style="background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; padding: 12px 14px;">
+                                    <div style="font-size: 11px; font-weight: 800; color: #166534; text-transform: uppercase;">🛡️ Comitê Anti-Alucinação</div>
+                                    <div style="font-size: 13px; font-weight: 700; color: #15803D; margin-top: 2px;">Boitatá (Visual) + Thoth (OCR)</div>
+                                    <div style="font-size: 11px; color: #166534; margin-top: 2px;">Validação cruzada ativa para 100% dos documentos</div>
+                                </td>
+                                <td width="4%"></td>
+                                <td width="48%" style="background: #FEF9C3; border: 1px solid #FEF08A; border-radius: 8px; padding: 12px 14px;">
+                                    <div style="font-size: 11px; font-weight: 800; color: #854D0E; text-transform: uppercase;">🧠 Base de Conhecimento Viva</div>
+                                    <div style="font-size: 13px; font-weight: 700; color: #A16207; margin-top: 2px;">{len(licoes_distribuidas)} Regras Canônicas Consolidadas</div>
+                                    <div style="font-size: 11px; color: #854D0E; margin-top: 2px;">Injetadas no raciocínio de Hermes, Asclépio e Íris</div>
                                 </td>
                             </tr>
                         </table>

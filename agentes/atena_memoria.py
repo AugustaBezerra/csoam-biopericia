@@ -101,17 +101,36 @@ class AtenaMemoria:
         print(f"🦉 [Atena Memória] Auto-correção assimilada: '{tema}' -> {postura_corrigida}")
 
     def registrar_licao_distribuida(self, agente_alvo: str, paciente: str, regra_ouro: str, justificativa: str = ""):
-        """Registra no histórico da Atena qual ensinamento ela transmitiu aos outros agentes."""
+        """Registra no histórico da Atena qual ensinamento ela transmitiu aos outros agentes com deduplicação inteligente."""
+        agente_alvo_limpo = agente_alvo.lower().strip()
+        regra_limpa = regra_ouro.strip()
+        
+        existentes = self.dados.setdefault("licoes_distribuidas", [])
+        
+        # Verifica se já existe regra idêntica ou muito parecida para o mesmo agente
+        for item in existentes:
+            if item.get("agente_alvo") == agente_alvo_limpo:
+                regra_existente = item.get("regra_ouro", "").strip()
+                # Se for idêntica ou contida uma na outra, apenas atualiza timestamp e justificativa
+                if regra_limpa.lower() == regra_existente.lower() or (len(regra_limpa) > 30 and regra_limpa[:40].lower() in regra_existente.lower()):
+                    item["data"] = datetime.now(FUSO_MANAUS).isoformat()
+                    item["paciente"] = paciente
+                    if justificativa:
+                        item["justificativa"] = justificativa
+                    self.salvar()
+                    print(f"🦉 [Atena Mentora] Regra já existente atualizada para {agente_alvo_limpo.upper()}: {regra_limpa[:60]}...")
+                    return
+
         registro = {
             "data": datetime.now(FUSO_MANAUS).isoformat(),
-            "agente_alvo": agente_alvo.lower(),
+            "agente_alvo": agente_alvo_limpo,
             "paciente": paciente,
-            "regra_ouro": regra_ouro,
+            "regra_ouro": regra_limpa,
             "justificativa": justificativa
         }
-        self.dados.setdefault("licoes_distribuidas", []).append(registro)
+        existentes.append(registro)
         self.salvar()
-        print(f"🦉 [Atena Mentora] Ensinamento distribuído para {agente_alvo.upper()}: {regra_ouro}")
+        print(f"🦉 [Atena Mentora] Nova regra inédita gravada para {agente_alvo_limpo.upper()}: {regra_limpa}")
 
     def obter_contexto_mentor_prompt(self) -> str:
         """Gera o contexto de Few-Shot e guardrails da Atena para injetar no modelo."""

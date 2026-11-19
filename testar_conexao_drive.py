@@ -24,6 +24,15 @@ def autenticar_drive():
         print(f"❌ ERRO: Arquivo '{caminho_credentials}' não encontrado no diretório atual!")
         sys.exit(1)
 
+    # Se houver token via variável de ambiente, salva/atualiza token.json
+    token_env = os.environ.get("GOOGLE_DRIVE_TOKEN_JSON")
+    if token_env:
+        try:
+            with open(caminho_token, "w", encoding="utf-8") as f:
+                f.write(token_env)
+        except Exception as e_env:
+            print(f"⚠️ Aviso ao salvar token da variável de ambiente: {e_env}")
+
     # Verifica se já existe um token salvo
     if os.path.exists(caminho_token):
         try:

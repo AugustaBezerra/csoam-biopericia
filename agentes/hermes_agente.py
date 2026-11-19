@@ -28,6 +28,8 @@ import google.auth
 from google.auth.exceptions import DefaultCredentialsError
 
 from hermes_memoria import HermesMemoria
+from boitata_agente import BoitataVisual
+from thoth_agente import ThothEscriba
 
 # 1. Carrega configurações e ambiente
 load_dotenv()
@@ -103,6 +105,8 @@ class HermesArquivista:
         self.max_workers = max_workers
         self.client = inicializar_cliente_genai()
         self.memoria = HermesMemoria()
+        self.boitata = BoitataVisual()
+        self.thoth = ThothEscriba()
 
     def detectar_tipo_arquivo(self, caminho_arquivo):
         """
@@ -223,15 +227,183 @@ class HermesArquivista:
                     continue
         raise RuntimeError(f"Hermes não obteve resposta da IA após múltiplas tentativas: {ultimo_erro}")
 
+    def _deduzir_tipo_documento(self, categoria, res_thoth, res_boitata):
+        """Atribui denominação documental cirúrgica e técnica."""
+        texto_lower = (res_thoth.texto_completo or "").lower()
+        if categoria == "1. LAUDOS E RELATÓRIOS":
+            if "sabi" in texto_lower:
+                return "Laudo Pericial SABI (INSS)"
+            if "relatório" in texto_lower or "relatorio" in texto_lower:
+                return "Relatório Médico"
+            if "atestado" in texto_lower:
+                return "Atestado Médico"
+            if "sumário de alta" in texto_lower or "sumario de alta" in texto_lower:
+                return "Sumário de Alta Hospitalar"
+            return "Laudo Médico / Pericial"
+        elif categoria == "2. RECEITAS MÉDICAS":
+            return "Receituário Médico"
+        elif categoria == "3. EXAMES":
+            if res_boitata.tipo_visual == "EXAME_DE_IMAGEM":
+                return "Exame de Imagem Diagnóstica"
+            return "Exame Complementar / Laboratorial"
+        elif categoria == "4. INSS":
+            if "cnis" in texto_lower:
+                return "Extrato CNIS (Cadastro Nacional de Informações Sociais)"
+            if "concessão" in texto_lower or "concessao" in texto_lower:
+                return "Carta de Concessão de Benefício INSS"
+            if "decisão" in texto_lower or "decisao" in texto_lower:
+                return "Comunicação de Decisão INSS"
+            return "Documento Administrativo Previdenciário"
+        else:
+            if res_boitata.tipo_visual == "IDENTIFICACAO_PESSOAL":
+                return "Documento de Identificação Pessoal (RG/CPF/CNH)"
+            if res_boitata.tipo_visual == "FOTOGRAFIA_CLINICA":
+                return "Registro Fotográfico Clínico / Hospitalar"
+            return "Documento Civil / Administrativo Geral"
+
+    def _arbitrar_consenso(self, res_boitata, res_thoth, caminho_arquivo):
+        """
+        Hermes atua como Juiz Supremo de Arbitragem entre:
+        - Boitatá (🔥): Olho Clínico Visual, Orientação Espacial e Layout
+        - Thoth (🪶): Escriba Rigoroso, OCR Cloud Vision e Datas Literais
+        """
+        cat_boitata = res_boitata.categoria_visual_sugerida
+        cat_thoth = res_thoth.categoria_sugerida
+        consenso_pleno = (cat_boitata == cat_thoth)
+        motivo_arbitragem = ""
+
+        # 1. Rotação Espacial (Soberania do Boitatá)
+        rotacao = res_boitata.rotacao_necessaria_graus
+
+        # 2. Legibilidade e Cortes
+        if res_boitata.tipo_visual == "FOTOGRAFIA_CLINICA":
+            status_leg = res_boitata.status_legibilidade
+            motivo_leg = res_boitata.descricao_visual or "Fotografia clínica de paciente/procedimento legível"
+        elif res_boitata.tipo_visual == "EXAME_DE_IMAGEM":
+            status_leg = res_boitata.status_legibilidade
+            motivo_leg = "Exame de imagem (radiológica/tomográfica) com contraste visível"
+        else:
+            if res_thoth.tamanho_caracteres >= 80:
+                status_leg = "🟢 LEGÍVEL"
+                motivo_leg = f"Texto legível ({res_thoth.tamanho_caracteres} caracteres transcritos com precisão)"
+            elif res_thoth.tamanho_caracteres >= 25:
+                status_leg = "🟡 PARCIALMENTE LEGÍVEL"
+                motivo_leg = "Texto parcialmente legível ou caligrafia difícil"
+            else:
+                if res_boitata.status_legibilidade == "🔴 ILEGÍVEL" or res_boitata.qualidade_visual in ("EMBACADO", "CORTE_MARGEM"):
+                    status_leg = "🔴 ILEGÍVEL"
+                    motivo_leg = res_boitata.alerta_qualidade or "Documento excessivamente escuro, borrado ou cortado na margem"
+                else:
+                    status_leg = "🟡 PARCIALMENTE LEGÍVEL"
+                    motivo_leg = "Pouco texto identificado pelo OCR na resolução fornecida"
+
+        corte_sombra = (res_boitata.qualidade_visual in ("CORTE_MARGEM", "SOMBRA_CELULAR"))
+
+        # 3. Data Oficial (Soberania do Thoth via Cloud Vision literal)
+        data_oficial = res_thoth.data_oficial or "9999-12-31"
+
+        # 4. Classificação Taxonômica da CSOAM
+        tem_termos_laudo = bool(res_thoth.gatilhos_laudo or res_thoth.cids)
+
+        if consenso_pleno:
+            cat_final = cat_thoth
+            motivo_arbitragem = "Consenso unânime entre inspeção visual (Boitatá) e extração OCR (Thoth)."
+        else:
+            if res_boitata.tipo_visual == "FOTOGRAFIA_CLINICA":
+                cat_final = "5. OUTROS"
+                motivo_arbitragem = "Boitatá identificou registro fotográfico clínico/hospitalar (preservado em Outros)."
+            elif res_boitata.tipo_visual == "EXAME_DE_IMAGEM":
+                cat_final = "3. EXAMES"
+                motivo_arbitragem = "Boitatá identificou exame de imagem (raio-X, ultrassom, tomografia)."
+            elif tem_termos_laudo or (cat_thoth == "1. LAUDOS E RELATÓRIOS"):
+                cat_final = "1. LAUDOS E RELATÓRIOS"
+                termos_str = ", ".join(res_thoth.gatilhos_laudo[:3] + res_thoth.cids[:2])
+                motivo_arbitragem = f"Thoth detectou termos de incapacidade/laudo ou CID ({termos_str}). Prevalece Laudos e Relatórios."
+            elif res_thoth.gatilhos_receita or (cat_thoth == "2. RECEITAS MÉDICAS"):
+                cat_final = "2. RECEITAS MÉDICAS"
+                motivo_arbitragem = "Thoth detectou prescrição de medicamentos e posologia."
+            elif res_thoth.gatilhos_inss or (cat_thoth == "4. INSS"):
+                cat_final = "4. INSS"
+                motivo_arbitragem = "Documento administrativo do INSS sem avaliação clínica de incapacidade anexa."
+            elif cat_thoth == "3. EXAMES" or res_thoth.gatilhos_exame:
+                cat_final = "3. EXAMES"
+                motivo_arbitragem = "Thoth detectou formato de resultado de exame laboratorial."
+            elif res_boitata.tipo_visual == "IDENTIFICACAO_PESSOAL":
+                cat_final = "5. OUTROS"
+                motivo_arbitragem = "Boitatá identificou layout de documento de identificação civil."
+            else:
+                cat_final = cat_boitata or "5. OUTROS"
+                motivo_arbitragem = "Classificação determinada pela estrutura e layout visual."
+
+        tipo_doc_final = self._deduzir_tipo_documento(cat_final, res_thoth, res_boitata)
+        paciente_final = res_thoth.paciente_detectado or "[NÃO IDENTIFICADO]"
+        emissor_final = res_thoth.emissor_detectado or "[NÃO IDENTIFICADO]"
+
+        # Resumo Clínico e Alertas
+        partes_resumo = []
+        if res_thoth.cids:
+            partes_resumo.append(f"CIDs: {', '.join(res_thoth.cids)}")
+        if res_thoth.crms:
+            partes_resumo.append(f"CRMs: {', '.join(res_thoth.crms)}")
+        if res_boitata.descricao_visual:
+            partes_resumo.append(res_boitata.descricao_visual)
+        resumo_clinico = " | ".join(partes_resumo) if partes_resumo else "Documento catalogado pelo comitê de IA."
+
+        alertas = res_boitata.alerta_qualidade or ""
+        if not consenso_pleno:
+            alertas = f"Divergência arbitrada: {motivo_arbitragem}. " + alertas
+
+        dados = {
+            "evidencias_visiveis": res_boitata.descricao_visual or res_thoth.texto_completo[:120],
+            "categoria": cat_final,
+            "tipo_documento": tipo_doc_final,
+            "paciente": paciente_final,
+            "emissor": emissor_final,
+            "data": data_oficial,
+            "status_legibilidade": status_leg,
+            "motivo_legibilidade": motivo_leg,
+            "rotacao_necessaria_graus": rotacao,
+            "corte_ou_sombra": corte_sombra,
+            "resumo_clinico": resumo_clinico,
+            "alertas": alertas.strip(),
+            "consenso_duplo": {
+                "boitata_categoria": cat_boitata,
+                "thoth_categoria": cat_thoth,
+                "consenso": consenso_pleno,
+                "arbitragem_motivo": motivo_arbitragem,
+                "cids": res_thoth.cids,
+                "crms": res_thoth.crms,
+                "caracteres_ocr": res_thoth.tamanho_caracteres
+            }
+        }
+        modelo_str = f"Boitatá ({res_boitata.tempo_execucao_s}s) + Thoth ({res_thoth.tempo_execucao_s}s) [{'Consenso' if consenso_pleno else 'Arbitrado'}]"
+        return dados, modelo_str
+
     def auditar_documento(self, caminho_arquivo):
         """
-        Executa a curadoria arquivística com Chain-of-Thought e Auto-Reflexão:
-        1. Inspeção de Evidências Físicas/Textuais (sem adivinhar nada).
-        2. Aplicação das Regras Taxonômicas da CSOAM + Memória Hermes.
-        3. Validação cruzada (Reflection) para garantir que laudos periciais não caiam no INSS.
+        Executa a curadoria arquivística através do Comitê Dual Anti-Alucinação:
+        1. Boitatá (🔥): Inspeção Visual, Orientação Espacial e Análise de Layout.
+        2. Thoth (🪶): Escriba Rigoroso, OCR Google Cloud Vision e Datas Literais.
+        3. Hermes (🏛️): Juiz de Arbitragem e Aplicação da Taxonomia Oficial da CSOAM.
+        Fallback clássico via Gemini multimodal com temperatura 0.0 se necessário.
         """
         tipo = self.detectar_tipo_arquivo(caminho_arquivo)
         nome_simples = os.path.basename(caminho_arquivo)
+
+        # ROTA PRINCIPAL: COMITÊ DUAL ANTI-ALUCINAÇÃO (BOITATÁ + THOTH)
+        if tipo in ("imagem", "pdf"):
+            try:
+                with ThreadPoolExecutor(max_workers=2) as sub_exec:
+                    f_boitata = sub_exec.submit(self.boitata.inspecionar_visual, caminho_arquivo)
+                    f_thoth = sub_exec.submit(self.thoth.extrair_texto_arquivo, caminho_arquivo)
+                    res_boitata = f_boitata.result()
+                    res_thoth = f_thoth.result()
+
+                return self._arbitrar_consenso(res_boitata, res_thoth, caminho_arquivo)
+            except Exception as e_dual:
+                print(f"⚠️ [Hermes] Erro no Comitê Dual Boitatá x Thoth: {e_dual}. Acionando fallback clássico...")
+
+        # FALLBACK CLÁSSICO: GEMINI MULTIMODAL COM TEMPERATURA 0.0
         few_shot_memoria = self.memoria.obter_instrucoes_few_shot()
 
         prompt = f"""
@@ -521,8 +693,15 @@ Retorne estritamente um JSON com a estrutura:
                 rotacao = dados.get("rotacao_necessaria_graus", 0)
 
                 print(f"[{idx}/{total_a_auditar}] 📄 {arq_rel}")
-                print(f"    ↳ Modelo: {modelo_info} | Categoria: {cat}")
-                print(f"    ↳ Tipo: {tipo_doc} | Data: {data_doc} | Legibilidade: {status_leg}")
+                consenso_duplo = dados.get("consenso_duplo")
+                if consenso_duplo:
+                    status_c = "✅ Consenso 100%" if consenso_duplo.get("consenso") else f"⚖️ Arbitrado: {consenso_duplo.get('arbitragem_motivo')}"
+                    print(f"    ↳ 🔥 Boitatá (Visual): {consenso_duplo.get('boitata_categoria')} | 🪶 Thoth (OCR): {consenso_duplo.get('thoth_categoria')} ({consenso_duplo.get('caracteres_ocr', 0)} chars)")
+                    print(f"    ↳ 🏛️ Hermes (Decisão): {cat} [{status_c}]")
+                    print(f"    ↳ Tipo: {tipo_doc} | Data: {data_doc} | Legibilidade: {status_leg} | Rot: {rotacao}°")
+                else:
+                    print(f"    ↳ Modelo: {modelo_info} | Categoria: {cat}")
+                    print(f"    ↳ Tipo: {tipo_doc} | Data: {data_doc} | Legibilidade: {status_leg} | Rot: {rotacao}°")
 
                 item_res = {
                     "arquivo_original": arq_rel,

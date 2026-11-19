@@ -2,7 +2,7 @@
   "versao": "1.0",
   "agente": "Asclépio — Cronista Pericial CSOAM",
   "criado_em": "2026-10-16T15:00:40.101016",
-  "ultima_atualizacao": "2026-11-06T14:02:08.895213",
+  "ultima_atualizacao": "2026-11-17T08:05:13.196811",
   "diretrizes_periciais": {
     "nexo_causal_b91": {
       "descricao": "Benefício acidentário (B91) ou acidente de qualquer natureza não exige carência mínima de 12 meses.",
@@ -233,6 +233,22 @@
       "erro_anterior": "A Íris reportou 'status_geral: SUCESSO', o que contradiz diretamente a análise do Asclépio de 'Perda de qualidade de segurado'. A perda da qualidade de segurado é um impedimento crítico para a concessão de benefícios e não deveria resultar em um status de sucesso na triagem.",
       "instrucao_medica": "É fundamental revisar e aprimorar as regras de triagem da Íris para que ela interprete corretamente as conclusões críticas do Asclépio, especialmente aquelas relacionadas à elegibilidade do segurado. O status 'SUCESSO' deve refletir a viabilidade do caso, e não apenas a conclusão do processo. A definição de 'SUCESSO' para a Íris precisa ser reavaliada para evitar falsas expectativas.",
       "regra_ouro": "[Mentoria Atena]: É fundamental revisar e aprimorar as regras de triagem da Íris para que ela interprete corretamente as conclusões críticas do Asclépio, especialmente aquelas relacionadas à elegibilidade do segurado. O status 'SUCESSO' deve refletir a viabilidade do caso, e não apenas a conclusão do processo. A definição de 'SUCESSO' para a Íris precisa ser reavaliada para evitar falsas expectativas."
+    },
+    {
+      "data": "2026-11-11T09:39:13.744935",
+      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
+      "dado_ou_doc": "Período de Graça / Qualidade de Segurado",
+      "erro_anterior": "Apontou perda de qualidade de segurado calculando 12 meses.",
+      "instrucao_medica": "O segurado comprovou desemprego involuntário no SINE, o que prorroga o período de graça para 24 meses pelo art. 15 da Lei 8.213/91.",
+      "regra_ouro": "Sempre considerar a prorrogação do período de graça para 24 meses em caso de desemprego involuntário comprovado (ex: SINE), conforme art. 15 da Lei 8.213/91."
+    },
+    {
+      "data": "2026-11-17T08:05:13.196790",
+      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
+      "dado_ou_doc": "Período de graça (qualidade de segurado)",
+      "erro_anterior": "O cálculo do período de graça foi de 12 meses, desconsiderando a comprovação de desemprego involuntário.",
+      "instrucao_medica": "Com a comprovação de desemprego involuntário no SINE, o período de graça é prorrogado para 24 meses, conforme o art. 15 da Lei 8.213/91.",
+      "regra_ouro": "Sempre verificar a comprovação de desemprego involuntário (ex: SINE) para aplicar a prorrogação do período de graça para 24 meses, conforme o art. 15 da Lei 8.213/91."
     }
   ]
 }

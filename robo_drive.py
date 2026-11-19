@@ -42,6 +42,15 @@ import difflib
 
 ORIGENS_VALIDAS = ["Silves", "OrientaPrev", "CSOAM"]
 
+LISTA_MESES_PT = [
+    "JANEIRO", "FEVEREIRO", "MARCO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
+    "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO"
+]
+MESES_PT = {
+    1: "JANEIRO", 2: "FEVEREIRO", 3: "MARÇO", 4: "ABRIL", 5: "MAIO", 6: "JUNHO",
+    7: "JULHO", 8: "AGOSTO", 9: "SETEMBRO", 10: "OUTUBRO", 11: "NOVEMBRO", 12: "DEZEMBRO"
+}
+
 
 def remover_acentos(texto: str) -> str:
     """Remove marcas diacríticas/acentos para comparação imune a acentuação."""
@@ -144,19 +153,26 @@ def buscar_subpasta_por_nome(service, nome, id_pai):
     return pastas[0] if pastas else None
 
 
-def buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, id_pai):
+def buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, id_pai, buscar_em_meses=True):
     """
     Localiza subpasta ou atalho dentro de id_pai cujo nome coincida
     ou seja equivalente ao nome_alvo_normalizado.
     Avalia todas as subpastas e seleciona a melhor correspondência (maior score).
+    Se buscar_em_meses=True, também vasculha dentro de subpastas mensais (ex: NOVEMBRO, OUTUBRO).
     """
     query = f"'{id_pai}' in parents and (mimeType = 'application/vnd.google-apps.folder' or mimeType = 'application/vnd.google-apps.shortcut') and trashed = false"
     res = service.files().list(q=query, fields="files(id, name, mimeType, shortcutDetails)").execute()
 
     melhor_match = None
     maior_score = 0.0
+    subpastas_meses = []
 
     for item in res.get('files', []):
+        nome_item_norm = remover_acentos(item['name'].strip().upper())
+        if buscar_em_meses and nome_item_norm in LISTA_MESES_PT and item.get('mimeType') == 'application/vnd.google-apps.folder':
+            subpastas_meses.append(item)
+            continue
+
         equiv, score = nomes_sao_equivalentes(nome_alvo_normalizado, item['name'])
         if equiv and score > maior_score:
             target_id = item['id']
@@ -176,6 +192,15 @@ def buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, i
             maior_score = score
             if score == 1.0:
                 break
+
+    if not melhor_match and subpastas_meses:
+        for p_mes in subpastas_meses:
+            match_mes = buscar_pasta_paciente_por_nome_normalizado(service, nome_alvo_normalizado, p_mes['id'], buscar_em_meses=False)
+            if match_mes and match_mes['score'] > maior_score:
+                melhor_match = match_mes
+                maior_score = match_mes['score']
+                if maior_score == 1.0:
+                    break
 
     return melhor_match
 
@@ -710,7 +735,13 @@ def executar_ciclo_drive(limite_arquivos_por_paciente=None):
         else:
             pasta_paciente_drive_dest = buscar_pasta_paciente_por_nome_normalizado(service, nome_limpo_paciente, id_pasta_origem_organizados)
             if not pasta_paciente_drive_dest:
-                pasta_paciente_drive_dest = criar_pasta_drive(service, nome_limpo_paciente, id_pasta_origem_organizados)
+                id_destino_final = id_pasta_origem_organizados
+                nome_mes_atual = MESES_PT.get(datetime.now().month, "")
+                pasta_mes_atual = buscar_subpasta_por_nome(service, nome_mes_atual, id_pasta_origem_organizados) if nome_mes_atual else None
+                if pasta_mes_atual:
+                    id_destino_final = pasta_mes_atual['id']
+                    print(f"ℹ️ [Robô] Detectada estrutura mensal em '{origem_paciente}': direcionando para subpasta '{nome_mes_atual}'")
+                pasta_paciente_drive_dest = criar_pasta_drive(service, nome_limpo_paciente, id_destino_final)
                 print(f"\n📁 Criada pasta no Drive: '03_PACIENTES_ORGANIZADOS/{origem_paciente}/{nome_limpo_paciente}'")
 
         id_dest_paciente = pasta_paciente_drive_dest['id']
