@@ -19,16 +19,43 @@ CSOAM_ROOT = os.path.abspath(os.path.join(DIR_ATUAL, ".."))
 RECURSOS_LIVROS = os.path.join(CSOAM_ROOT, "recursos", "livros")
 COMUNICACAO_LIVROS = "/home/augusta/Documents/Comunicação/livros"
 
-if os.path.exists(RECURSOS_LIVROS) and os.path.exists(os.path.join(RECURSOS_LIVROS, "MINHA_PERICIA_DO_INSS_A4_GRAFICA_SANGRIA_3MM.pdf")):
-    BASE_DIR = RECURSOS_LIVROS
-elif os.path.exists(COMUNICACAO_LIVROS):
-    BASE_DIR = COMUNICACAO_LIVROS
-else:
-    BASE_DIR = RECURSOS_LIVROS
+def obter_caminhos_recursos():
+    """Localiza a matriz PDF e o selo em qualquer ambiente (local, container Docker ou Cloud Run)."""
+    pastas_candidatas = [
+        RECURSOS_LIVROS,
+        os.path.join(CSOAM_ROOT, "recursos"),
+        "/app/recursos/livros",
+        "/app/recursos",
+        COMUNICACAO_LIVROS,
+        os.path.join(COMUNICACAO_LIVROS, "livros"),
+        DIR_ATUAL,
+        CSOAM_ROOT
+    ]
+    pdf_encontrado = None
+    selo_encontrado = None
+    for pasta in pastas_candidatas:
+        if not os.path.exists(pasta):
+            continue
+        p_pdf = os.path.join(pasta, "MINHA_PERICIA_DO_INSS_A4_GRAFICA_SANGRIA_3MM.pdf")
+        if os.path.exists(p_pdf) and not pdf_encontrado:
+            pdf_encontrado = p_pdf
+        p_selo = os.path.join(pasta, "Selo de Uso Exclusivo e Restrito.png")
+        if os.path.exists(p_selo) and not selo_encontrado:
+            selo_encontrado = p_selo
+        if not pdf_encontrado:
+            for f in os.listdir(pasta):
+                if f.lower().endswith(".pdf") and not f.startswith("MINHA_PERICIA_DO_INSS_") and not f.startswith("PREVIA_"):
+                    candidato = os.path.join(pasta, f)
+                    if os.path.getsize(candidato) > 1024 * 1024:
+                        pdf_encontrado = candidato
+                        break
 
-PDF_MATRIZ = os.path.join(BASE_DIR, "MINHA_PERICIA_DO_INSS_A4_GRAFICA_SANGRIA_3MM.pdf")
-SELO_IMG = os.path.join(BASE_DIR, "Selo de Uso Exclusivo e Restrito.png")
-EXCEL_PATH = os.path.join(COMUNICACAO_LIVROS if os.path.exists(COMUNICACAO_LIVROS) else BASE_DIR, "CTTS DOS PACIENTES (2).xlsx")
+    return pdf_encontrado, selo_encontrado
+
+PDF_MATRIZ_INIT, SELO_IMG_INIT = obter_caminhos_recursos()
+PDF_MATRIZ = PDF_MATRIZ_INIT or os.path.join(RECURSOS_LIVROS, "MINHA_PERICIA_DO_INSS_A4_GRAFICA_SANGRIA_3MM.pdf")
+SELO_IMG = SELO_IMG_INIT or os.path.join(RECURSOS_LIVROS, "Selo de Uso Exclusivo e Restrito.png")
+EXCEL_PATH = os.path.join(COMUNICACAO_LIVROS if os.path.exists(COMUNICACAO_LIVROS) else RECURSOS_LIVROS, "CTTS DOS PACIENTES (2).xlsx")
 
 if os.path.exists(COMUNICACAO_LIVROS):
     OUTPUT_DIR = os.path.join(COMUNICACAO_LIVROS, "livros_personalizados")
@@ -136,15 +163,24 @@ def carregar_pacientes_excel(caminho_excel: str, aba_especifica: Optional[str] =
 
     return pacientes
 
-def preparar_selo_transparente(selo_original: str, opacidade: float = 0.18) -> str:
+def preparar_selo_transparente(selo_original: str, opacidade: float = 0.18) -> Optional[str]:
     """Cria uma cópia temporária do selo com a opacidade ideal para marca d'água de fundo."""
+    if not selo_original or not os.path.exists(selo_original):
+        print(f"⚠️ [Personalizador] Selo original '{selo_original}' não encontrado. Prosseguindo sem marca d'água de selo.")
+        return None
     caminho_faded = os.path.join(OUTPUT_DIR, f"_temp_selo_faded_{int(opacidade*100)}.png")
-    im = Image.open(selo_original).convert("RGBA")
-    r, g, b, a = im.split()
-    a = a.point(lambda p: int(p * opacidade))
-    im.putalpha(a)
-    im.save(caminho_faded)
-    return caminho_faded
+    if os.path.exists(caminho_faded):
+        return caminho_faded
+    try:
+        im = Image.open(selo_original).convert("RGBA")
+        r, g, b, a = im.split()
+        a = a.point(lambda p: int(p * opacidade))
+        im.putalpha(a)
+        im.save(caminho_faded)
+        return caminho_faded
+    except Exception as e:
+        print(f"⚠️ [Personalizador] Erro ao preparar selo transparente: {e}")
+        return None
 
 def personalizar_livro(pdf_origem: str, nome_paciente: str, cpf_paciente: str, selo_faded_path: str = None, caminho_saida: str = None, incluir_selo: bool = True):
     """Aplica o carimbo anti-pirataria e marca d'água em todas as páginas do PDF com CPF MASCARADO."""
@@ -174,7 +210,7 @@ def personalizar_livro(pdf_origem: str, nome_paciente: str, cpf_paciente: str, s
         page.insert_text((x_topo, y_topo), texto_topo, fontname="helv", fontsize=font_size, color=cor_vermelha)
         
         # 2. Selo de Marca d'água no Fundo / Centro (se habilitado)
-        if incluir_selo and selo_faded_path:
+        if incluir_selo and selo_faded_path and os.path.exists(selo_faded_path):
             selo_w = 260
             selo_h = 390
             selo_x = (rect.width - selo_w) / 2
@@ -200,12 +236,20 @@ def personalizar_livro_individual(nome: str, cpf: str, caminho_saida: str = None
     if not caminho_saida:
         caminho_saida = os.path.join(OUTPUT_DIR, f"MINHA_PERICIA_DO_INSS_{nome_limpo}.pdf")
     
-    selo_faded = preparar_selo_transparente(SELO_IMG, opacidade=opacidade_selo)
-    personalizar_livro(PDF_MATRIZ, nome, mascarar_cpf(cpf), selo_faded, caminho_saida, incluir_selo=True)
+    pdf_matriz, selo_img = obter_caminhos_recursos()
+    if not pdf_matriz or not os.path.exists(pdf_matriz):
+        raise FileNotFoundError(f"Matriz do livro em PDF não encontrada nos diretórios do sistema (buscado em /app/recursos/livros): '{pdf_matriz}'")
+
+    selo_faded = preparar_selo_transparente(selo_img, opacidade=opacidade_selo) if selo_img else None
+    personalizar_livro(pdf_matriz, nome, mascarar_cpf(cpf), selo_faded, caminho_saida, incluir_selo=True)
     
     previa_out = os.path.join(OUTPUT_DIR, f"PREVIA_{nome_limpo}.png")
     if gerar_previa:
-        gerar_previa_imagem(caminho_saida, previa_out)
+        try:
+            gerar_previa_imagem(caminho_saida, previa_out)
+        except Exception as e_prev:
+            print(f"⚠️ [Personalizador] Aviso ao gerar prévia: {e_prev}")
+            previa_out = None
     
     return {
         "nome": nome,

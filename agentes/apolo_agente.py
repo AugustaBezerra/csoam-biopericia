@@ -15,6 +15,7 @@ Agente de Inteligência Artificial para:
 
 import os
 import sys
+import re
 import json
 import time
 import threading
@@ -1223,15 +1224,24 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS, CONTEÚDO MAGNÉTICO E LIVROS OFICIAIS
 
     # Detecta se a mensagem ou o histórico recente solicita ação de livro, e-mail ou agendamento
     msg_lower = mensagem.lower()
+    tem_padrao_cpf = bool(
+        re.search(r"\d{3}[\.\s-]?\d{3}[\.\s-]?\d{3}[-\s]?\d{2}", mensagem) 
+        or re.search(r"\*{2,3}[\.\s-]?\d{3}", mensagem)
+        or re.search(r"\*{2,3}[\.\s-]?\*{2,3}", mensagem)
+    )
     gatilhos_acao = [
         "enviar boletim", "envie o boletim", "disparar boletim", "mande o boletim",
         "enviar comunicado", "envie o comunicado", "disparar comunicado", "mande os comunicados",
         "salvar prefer", "mudar tema", "alterar tema", "definir tema", "mudar horar", "alterar horar",
         "livro", "personalizar livro", "gerar livro", "personaliza o livro", "gera o livro", "exemplar", "drm",
-        "cpf", "paciente", "personaliz", "carimb", "roberta", "inss"
+        "cpf", "paciente", "personaliz", "carimb", "inss"
     ]
     historico_texto = " ".join([h.get("content", "").lower() for h in (historico or [])[-4:]])
-    precisa_acao = any(g in msg_lower for g in gatilhos_acao) or any(g in historico_texto for g in ["livro", "personaliz", "exemplar", "drm", "paciente"])
+    precisa_acao = (
+        tem_padrao_cpf
+        or any(g in msg_lower for g in gatilhos_acao) 
+        or any(g in historico_texto for g in ["livro", "personaliz", "exemplar", "drm", "paciente", "cpf"])
+    )
 
     if precisa_acao:
         tools = [enviar_boletim_pautas, enviar_comunicados_canal, salvar_preferencias_agendamento, personalizar_livro_paciente]

@@ -288,22 +288,43 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                     caminho_final = p
                     break
 
+            if not caminho_final and arquivo_seguro.startswith("MINHA_PERICIA_DO_INSS_") and arquivo_seguro.endswith(".pdf"):
+                try:
+                    nome_paciente_raw = arquivo_seguro.replace("MINHA_PERICIA_DO_INSS_", "").replace(".pdf", "")
+                    nome_paciente = nome_paciente_raw.replace("_", " ").strip()
+                    print(f"⚡ [Apolo Download] Arquivo '{arquivo_seguro}' ausente na instância efêmera. Gerando sob demanda para '{nome_paciente}'...")
+                    try:
+                        from servicos import personalizador_livro
+                    except ImportError:
+                        import personalizador_livro
+                    res_gen = personalizador_livro.personalizar_livro_individual(nome_paciente, "***.***.***-**")
+                    if res_gen and os.path.exists(res_gen.get("pdf", "")):
+                        caminho_final = res_gen["pdf"]
+                except Exception as e_gen:
+                    print(f"⚠️ [Apolo Download] Falha na auto-geração sob demanda: {e_gen}")
+
             if not caminho_final:
                 self._responder_json(404, {"erro": f"Arquivo '{arquivo_seguro}' não encontrado."})
                 return
 
             try:
-                with open(caminho_final, "rb") as f:
-                    conteudo = f.read()
+                tamanho_bytes = os.path.getsize(caminho_final)
                 self.send_response(200)
                 self.send_header("Content-Type", "application/pdf")
                 self.send_header("Content-Disposition", f'attachment; filename="{arquivo_seguro}"')
-                self.send_header("Content-Length", str(len(conteudo)))
+                self.send_header("Content-Length", str(tamanho_bytes))
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
-                self.wfile.write(conteudo)
+                with open(caminho_final, "rb") as f:
+                    while True:
+                        bloco = f.read(64 * 1024)
+                        if not bloco:
+                            break
+                        self.wfile.write(bloco)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
             except Exception as e:
-                self._responder_json(500, {"erro": str(e)})
+                print(f"⚠️ [Apolo Download] Erro ao servir PDF: {e}")
             return
         elif self.path == "/apolo/livros/listar":
             try:
