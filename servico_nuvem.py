@@ -198,18 +198,23 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
-        self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
+        if getattr(self, "command", "GET") != "HEAD":
+            self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
 
     def do_OPTIONS(self):
         """Preflight CORS para clientes web (Web Apolo / navegadores)."""
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
+
+    def do_HEAD(self):
+        """Suporte a requisições HEAD (verificação de integridade e download managers)."""
+        self.do_GET()
 
     def do_GET(self):
         """Monitoramento de status e saúde do serviço."""
@@ -315,12 +320,13 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(tamanho_bytes))
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
-                with open(caminho_final, "rb") as f:
-                    while True:
-                        bloco = f.read(64 * 1024)
-                        if not bloco:
-                            break
-                        self.wfile.write(bloco)
+                if getattr(self, "command", "GET") != "HEAD":
+                    with open(caminho_final, "rb") as f:
+                        while True:
+                            bloco = f.read(64 * 1024)
+                            if not bloco:
+                                break
+                            self.wfile.write(bloco)
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except Exception as e:
