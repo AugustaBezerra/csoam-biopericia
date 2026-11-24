@@ -1204,6 +1204,7 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS, CONTEÚDO MAGNÉTICO E LIVROS OFICIAIS
    - DIRETRIZ ABSOLUTA SOBRE O CPF: O CPF NUNCA DEVE SER COMPLETO! A Karine e a clínica CSOAM trabalham ESTRITAMENTE com CPFs protegidos com asteriscos (ex: '***.475.534-32', '***.***.588-66') por determinação do Dr. Cleverson e conformidade com a LGPD.
    - É RIGOROSAMENTE PROIBIDO exigir CPF completo ou pedir CPF sem asteriscos! Quando a Karine enviar um CPF com asteriscos (como '***.475.534-32'), você DEVE aceitar IMEDIATAMENTE com alegria e executar a ferramenta `personalizar_livro_paciente` sem fazer nenhuma pergunta ou objeção!
    - Se a Karine pedir a personalização informando apenas o nome do paciente, ou se enviar o CPF separadamente, execute IMEDIATAMENTE a ferramenta `personalizar_livro_paciente`! Se não houver CPF informado, use a máscara '***.***.***-**'.
+   - REGRA CRÍTICA DE EXECUÇÃO: É TERMINANTEMENTE PROIBIDO responder dizendo 'só um instante', 'estou preparando', 'já estou acionando nossa ferramenta' ou prometer o link para depois! Você DEVE OBRIGATORIAMENTE executar a ferramenta `personalizar_livro_paciente` e entregar o botão `[📥 Baixar Livro Personalizado](URL)` IMEDIATAMENTE na MESMA e ÚNICA resposta!
    - REGRA CONTRA LINKS FALSOS: NUNCA invente links de download (como drcleverson.com.br/...). É PROIBIDO inventar links! Use EXATAMENTE o link oficial retornado no campo `download_url` da ferramenta `personalizar_livro_paciente`.
    - Na sua resposta após a execução da ferramenta, confirme com carinho e entusiasmo a conclusão do livro de 52 páginas (com o cabeçalho vermelho anti-pirataria, o CPF mascarado com asteriscos *** por privacidade/LGPD e o selo do cadeado oficial do Dr. Cleverson ao fundo).
    - Destaque o link retornado pela ferramenta no formato markdown: `[📥 Baixar Livro Personalizado](URL_DO_DOWNLOAD)`.
@@ -1261,6 +1262,96 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS, CONTEÚDO MAGNÉTICO E LIVROS OFICIAIS
             )
             resp = chat.send_message(mensagem)
             resposta_texto = resp.text or ""
+
+            # 🛡️ GUARDA DETERMINÍSTICA DO APOLO (BLINDAGEM CONTRA ADIAMENTO OU ALUCINAÇÃO):
+            frases_adiamento = [
+                "só um instante", "so um instante", "preparando o link", "prepara o link",
+                "já te trago o link", "ja te trago o link", "estou acionando", "estou personalizando",
+                "toque especial", "ferramenta mágica", "ferramenta magica"
+            ]
+            modelo_adiou = any(f in resposta_texto.lower() for f in frases_adiamento)
+
+            if not acoes_executadas and (tem_padrao_cpf or modelo_adiou):
+                cpf_guard = None
+                cpf_pattern = re.compile(r'(\d{3}[\.\s-]?\d{3}[\.\s-]?\d{3}[-\s]?\d{2}|\*{2,3}[\.\s-]?\d{3}[\.\s-]?\d{3}[-\s]?\d{2}|\*{2,3}[\.\s-]?\*{2,3}[\.\s-]?\d{3}[-\s]?\d{2}|\*{2,3}[\.\s-]?\d{3})')
+                match_cpf = cpf_pattern.search(mensagem)
+                if match_cpf:
+                    cpf_guard = match_cpf.group(1).strip()
+                elif historico:
+                    for h in reversed(historico[-4:]):
+                        m_h = cpf_pattern.search(h.get("content", ""))
+                        if m_h:
+                            cpf_guard = m_h.group(1).strip()
+                            break
+                cpf_guard = cpf_guard or "***.***.***-**"
+
+                nome_guard = None
+                stop_pattern = r"(?i)\b(apolo|personaliza|personalizar|gerar|gera|livro|do inss|inss|paciente|para|pro|pra|de|da|do|dos|das|o|a|os|as|cpf|exemplar|comprador|dr\.? cleverson|nome|por favor|consegue)\b"
+
+                # 1. Tenta extrair antes do CPF (ex: "ROGERIO PEREIRA EVANGELISTA 074.057.536-80")
+                if match_cpf and match_cpf.start() > 2:
+                    t_nome = mensagem[:match_cpf.start()].strip()
+                    limpo = re.sub(stop_pattern, " ", t_nome)
+                    limpo = re.sub(r"[:\-–—,]", " ", limpo)
+                    candidato = " ".join(limpo.split()).strip()
+                    if len(candidato) >= 3 and any(c.isalpha() for c in candidato):
+                        nome_guard = candidato
+
+                # 2. Tenta extrair após o CPF (ex: "CPF: 074.057.536-80 ROGERIO PEREIRA EVANGELISTA")
+                if not nome_guard and match_cpf and match_cpf.end() < len(mensagem) - 2:
+                    t_nome = mensagem[match_cpf.end():].strip()
+                    limpo = re.sub(stop_pattern, " ", t_nome)
+                    limpo = re.sub(r"[:\-–—,]", " ", limpo)
+                    candidato = " ".join(limpo.split()).strip()
+                    if len(candidato) >= 3 and any(c.isalpha() for c in candidato):
+                        nome_guard = candidato
+
+                # 3. Tenta extrair da própria resposta do modelo
+                if not nome_guard:
+                    match_resp = re.search(r"para (?:o|a|os|as)?\s*([A-ZÀ-Úa-zà-ú\s]{3,35})[!,\.\n]", resposta_texto)
+                    if match_resp:
+                        candidato = match_resp.group(1).strip()
+                        limpo = re.sub(stop_pattern, " ", candidato)
+                        candidato = " ".join(limpo.split()).strip()
+                        if len(candidato) >= 3 and any(c.isalpha() for c in candidato):
+                            nome_guard = candidato
+
+                # 4. Tenta extrair do histórico de mensagens do usuário
+                if not nome_guard and historico:
+                    for h in reversed(historico[-4:]):
+                        if h.get("role") == "user":
+                            limpo = re.sub(stop_pattern, " ", h.get("content", ""))
+                            limpo = re.sub(r"[:\-–—,]", " ", limpo)
+                            candidato = " ".join(limpo.split()).strip()
+                            if len(candidato) >= 3 and any(c.isalpha() for c in candidato):
+                                nome_guard = candidato
+                                break
+
+                nome_guard = nome_guard or "Paciente"
+                print(f"🛡️ [Guarda Apolo] Disparando personalização automática garantida para: '{nome_guard}', CPF: '{cpf_guard}'")
+                res_tool = personalizar_livro_paciente(nome_guard, cpf_guard)
+                url_download = res_tool.get("download_url", "")
+                cpf_masc = res_tool.get("cpf_mascarado", "***.***.***-**")
+
+                resposta_texto = (
+                    f"🎉 Oba, Karine! O livro oficial 'Minha Perícia do INSS' do Dr. Cleverson para **{nome_guard}** foi personalizado com sucesso!\n\n"
+                    f"• **52 páginas completas** com acabamento gráfico impecável;\n"
+                    f"• **Cabeçalho vermelho anti-pirataria** no topo de cada página;\n"
+                    f"• **CPF protegido conforme a LGPD** ({cpf_masc});\n"
+                    f"• **Selo do cadeado oficial** ao fundo com 18% de transparência.\n\n"
+                    f"Você já pode baixar o exemplar por aqui:\n\n"
+                    f"[📥 Baixar Livro Personalizado]({url_download})\n\n"
+                    f"Tudo pronto e seguro para você entregar ao paciente! ✨"
+                )
+
+            # Garante que qualquer personalização de livro inclua o link no texto final
+            if acoes_executadas:
+                for acao in acoes_executadas:
+                    if acao.get("acao") == "personalizar_livro_paciente":
+                        u_down = acao.get("download_url")
+                        if u_down and u_down not in resposta_texto:
+                            resposta_texto += f"\n\n[📥 Baixar Livro Personalizado]({u_down})"
+
             return {
                 "reply": resposta_texto,
                 "action_executed": acoes_executadas[0]["acao"] if acoes_executadas else None,
