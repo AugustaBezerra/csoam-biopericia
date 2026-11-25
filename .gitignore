@@ -26,6 +26,8 @@ dados_pacientes/
 .DS_Store
 Thumbs.db
 E-BOOKs do médico/
+base_conhecimento/
+*.pdf.bak
 
 
 # Node.js e Frontend Web
