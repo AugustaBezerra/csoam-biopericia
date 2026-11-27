@@ -73,6 +73,137 @@ def obter_tema_preferencial() -> str:
     pref = memoria.get("preferencias_agendamento", {})
     return pref.get("tema_preferencial", "geral")
 
+def obter_caminho_historico_envios() -> str:
+    """Retorna o caminho do arquivo de histórico de envios do Apolo."""
+    caminho = os.path.join(os.path.dirname(__file__), "apolo_historico_envios.json")
+    if not os.path.exists(caminho):
+        caminho = "apolo_historico_envios.json"
+    return caminho
+
+def obter_historico_envios_apolo() -> Dict[str, Any]:
+    """Recupera o histórico persistido de comunicados do canal e boletins semanais."""
+    caminho = obter_caminho_historico_envios()
+    if os.path.exists(caminho):
+        try:
+            with open(caminho, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"⚠️ [Apolo] Erro ao ler histórico de envios: {e}")
+    return {"comunicados_canal": [], "boletins_semanais": []}
+
+def salvar_historico_envios_apolo(dados: Dict[str, Any]) -> bool:
+    """Persiste o histórico de envios do Apolo para garantir rotação e não-repetição."""
+    caminho = os.path.join(os.path.dirname(__file__), "apolo_historico_envios.json")
+    try:
+        # Manter no máximo os últimos 60 comunicados de canal e últimos 20 boletins semanais
+        if "comunicados_canal" in dados and len(dados["comunicados_canal"]) > 60:
+            dados["comunicados_canal"] = dados["comunicados_canal"][-60:]
+        if "boletins_semanais" in dados and len(dados["boletins_semanais"]) > 20:
+            dados["boletins_semanais"] = dados["boletins_semanais"][-20:]
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=2)
+        return True
+    except Exception as e:
+        print(f"⚠️ [Apolo] Erro ao gravar histórico de envios: {e}")
+        return False
+
+def registrar_envio_comunicados_canal(comunicados: List[Any]) -> None:
+    """Registra comunicados diários do canal recém-enviados no histórico anti-repetição."""
+    try:
+        historico = obter_historico_envios_apolo()
+        hoje_str = datetime.now(FUSO_MANAUS).strftime("%d/%m/%Y")
+        for com in comunicados:
+            titulo = getattr(com, "titulo_tema", "") or ""
+            texto = getattr(com, "texto_whatsapp_completo", "") or ""
+            primeiras_linhas = [l.strip() for l in texto.split("\n") if l.strip()]
+            resumo = " ".join(primeiras_linhas[:2])[:140] if primeiras_linhas else titulo
+            historico.setdefault("comunicados_canal", []).append({
+                "data": hoje_str,
+                "titulo": titulo,
+                "resumo": resumo
+            })
+        salvar_historico_envios_apolo(historico)
+        print(f"📝 [Apolo] {len(comunicados)} comunicados diários registrados no histórico anti-repetição.")
+    except Exception as e:
+        print(f"⚠️ [Apolo] Falha ao registrar comunicados no histórico: {e}")
+
+def registrar_envio_boletim_semanal(boletim: Any) -> None:
+    """Registra boletim semanal de 8 pautas recém-enviado no histórico anti-repetição."""
+    try:
+        historico = obter_historico_envios_apolo()
+        hoje_str = datetime.now(FUSO_MANAUS).strftime("%d/%m/%Y")
+        pautas_titulos = []
+        for p in getattr(boletim, "pautas", []):
+            tit = getattr(p, "titulo_pauta", "") or ""
+            if tit:
+                pautas_titulos.append(tit)
+        historico.setdefault("boletins_semanais", []).append({
+            "data": hoje_str,
+            "titulo_boletim": getattr(boletim, "titulo_boletim", "Boletim Semanal"),
+            "pautas": pautas_titulos
+        })
+        salvar_historico_envios_apolo(historico)
+        print(f"📝 [Apolo] Boletim semanal com {len(pautas_titulos)} pautas registrado no histórico anti-repetição.")
+    except Exception as e:
+        print(f"⚠️ [Apolo] Falha ao registrar boletim semanal no histórico: {e}")
+
+def obter_foco_editorial_do_dia(data_dt: Optional[datetime] = None) -> Dict[str, str]:
+    """
+    Retorna a matriz de rotação editorial médica da CSOAM para o dia da semana (0=Seg até 6=Dom).
+    Garante cobertura abrangente de todas as especialidades clínicas e periciais ao longo da semana.
+    """
+    if not data_dt:
+        data_dt = datetime.now(FUSO_MANAUS)
+    
+    dia_sem = data_dt.weekday()  # 0 = Segunda, 1 = Terça, ..., 6 = Domingo
+    
+    cronograma = {
+        0: {
+            "dia_nome": "Segunda-feira",
+            "pilar": "Prazos, Atestmed e Documentação Médica Inicial",
+            "orientacao": "Erros cruciais no envio do atestado no Meu INSS, legibilidade, CRM, CID, data de início da incapacidade (DII) e prazos de 30 dias para recurso.",
+            "exemplo_tema": "O detalhe no atestado médico do SUS que faz o Atestmed ser indeferido em 48 horas"
+        },
+        1: {
+            "dia_nome": "Terça-feira",
+            "pilar": "Coluna, Ortopedia e Lesões Ocupacionais",
+            "orientacao": "Hérnia de disco, espondiloartrose, dores lombares, lesões de ombro/joelho e a falácia pericial do INSS de alegar 'apenas doença degenerativa'.",
+            "exemplo_tema": "Hérnia de disco: como comprovar que a dor incapacita para o seu trabalho habitual, mesmo com laudo dizendo degenerativo"
+        },
+        2: {
+            "dia_nome": "Quarta-feira",
+            "pilar": "Saúde Mental, Burnout e Nexo Causal com o Trabalho",
+            "orientacao": "Depressão grave, ansiedade incapacitante, Síndrome de Burnout, assédio moral, nexo causal e diferença crucial entre benefício comum (B31) e acidentário (B91).",
+            "exemplo_tema": "Burnout e Depressão no INSS: o laudo psiquiátrico precisa detalhar a crise funcional, não basta só a receita de remédio preto"
+        },
+        3: {
+            "dia_nome": "Quinta-feira",
+            "pilar": "BPC/LOAS, Autismo (TEA) e Avaliação Biopsicossocial",
+            "orientacao": "Direitos de crianças e adultos com TEA, Síndrome de Down, paralisia cerebral, avaliação social do CRAS/INSS, cálculo da renda per capita e laudos multidisciplinares.",
+            "exemplo_tema": "BPC/LOAS para Autismo: por que o perito não pode avaliar só o exame clínico e é obrigado a fazer a análise biopsicossocial"
+        },
+        4: {
+            "dia_nome": "Sexta-feira",
+            "pilar": "Pente-Fino do INSS, Convocação e Defesa Prévia",
+            "orientacao": "Cartas de convocação, revisão de benefícios mantidos há mais de 10 anos, cruzamento de dados da Receita Federal e como organizar a pasta de laudos para não perder o benefício.",
+            "exemplo_tema": "Recebeu a carta do Pente-Fino do INSS? O passo a passo emergencial para não ter o pagamento suspenso no próximo mês"
+        },
+        5: {
+            "dia_nome": "Sábado",
+            "pilar": "Aposentadoria por Incapacidade Permanente e Doenças Graves",
+            "orientacao": "Incapacidade permanente total, adicional de 25% para quem precisa de cuidador/acompanhante, isenção de carência para câncer, cardiopatia grave e Parkinson.",
+            "exemplo_tema": "Adicional de 25% na aposentadoria por invalidez: quem tem direito e como comprovar a necessidade de assistência permanente"
+        },
+        6: {
+            "dia_nome": "Domingo",
+            "pilar": "Mitos & Verdades da Perícia Médica e Preparação do Segurado",
+            "orientacao": "O que nunca dizer ou fazer no dia da perícia médica presencial, como se vestir, como responder às perguntas capciosas do perito e postura ética do paciente.",
+            "exemplo_tema": "O que NÃO fazer na sala de perícia do INSS: os 3 erros de postura que levam o perito a achar que você está fingindo"
+        }
+    }
+    
+    return cronograma.get(dia_sem, cronograma[0])
+
 
 
 # ---------------------------------------------------------
@@ -133,98 +264,113 @@ class ApoloNoticias:
 
     def buscar_noticias_inss(self, tema: str = "geral", max_itens: int = 20) -> List[Dict[str, str]]:
         """
-        Consulta em tempo real o feed RSS do Google News com filtro estrito de recência (últimos 7 dias),
-        priorizando termos de alto engajamento social cobrindo todo o escopo clínico da CSOAM:
-        autismo, BPC/LOAS, PCD, auxílio-doença, Atestmed, perícia médica, hérnia de disco, coluna, burnout e pente-fino.
+        Consulta em tempo real o feed RSS do Google News com filtro estrito de recência (últimos 3 dias),
+        executando buscas multi-termo para capturar fatos reais, atuais e diversificados sobre o INSS e Previdência.
         """
         from email.utils import parsedate_to_datetime
 
         palavras_pop = ["filme", "filmes", "cinema", "esporte", "esportes", "futebol", "trend", "trends", "viral", "virais", "famosos", "celebridades", "série", "series", "novela", "entretenimento"]
         eh_tema_pop = any(p in (tema or "").lower() for p in palavras_pop)
 
-        if not tema or tema.lower() in ["geral", "todas", "noticias", "notícias"]:
-            termo_busca = '(INSS OR "perícia médica" OR Atestmed OR "auxílio-doença" OR "benefício por incapacidade" OR BPC OR autismo OR TEA OR PCD OR "pente-fino" OR fibromialgia OR coluna OR burnout) when:7d'
+        consultas = []
+        if not tema or tema.lower().strip() in ["geral", "todas", "noticias", "notícias"]:
+            consultas = [
+                'INSS perícia médica when:3d',
+                'INSS benefício "auxílio-doença" OR Atestmed when:3d',
+                'INSS pente-fino OR convocação OR revisão when:3d',
+                'INSS BPC LOAS autismo OR deficiência when:3d',
+                'Previdência Social aposentadoria novas regras when:3d'
+            ]
         elif eh_tema_pop:
-            # Busca notícias reais em alta de entretenimento, esporte ou cultura pop para Newsjacking Médico
-            termo_busca = f'({tema} OR lesão OR cirurgia OR saúde OR polêmica OR "em alta") when:7d'
+            consultas = [
+                f'({tema} OR lesão OR cirurgia OR saúde OR polêmica OR "em alta") when:3d',
+                f'{tema} esporte atleta lesão when:3d'
+            ]
         else:
-            termo_busca = f'({tema} OR "INSS {tema}" OR "perícia {tema}") when:7d'
+            consultas = [
+                f'INSS {tema} when:3d',
+                f'"perícia médica" {tema} when:3d',
+                f'{tema} Previdência when:3d'
+            ]
 
-        url = f"https://news.google.com/rss/search?q={quote(termo_busca)}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         }
 
         noticias_brutas = []
-        try:
-            resp = requests.get(url, headers=headers, timeout=12)
-            if resp.status_code == 200:
-                root = ET.fromstring(resp.content)
-                channel = root.find("channel")
-                if channel is not None:
-                    hoje_data = datetime.now(FUSO_MANAUS).date()
-                    for item in channel.findall("item"):
-                        titulo = item.find("title").text if item.find("title") is not None else ""
-                        link = item.find("link").text if item.find("link") is not None else ""
-                        pub_date_raw = item.find("pubDate").text if item.find("pubDate") is not None else ""
-                        fonte = item.find("source").text if item.find("source") is not None else "Google News"
+        titulos_vistos = set()
+        hoje_data = datetime.now(FUSO_MANAUS).date()
 
-                        if not titulo:
-                            continue
+        for termo_busca in consultas:
+            url = f"https://news.google.com/rss/search?q={quote(termo_busca)}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+            try:
+                resp = requests.get(url, headers=headers, timeout=8)
+                if resp.status_code == 200:
+                    root = ET.fromstring(resp.content)
+                    channel = root.find("channel")
+                    if channel is not None:
+                        for item in channel.findall("item"):
+                            titulo = item.find("title").text if item.find("title") is not None else ""
+                            link = item.find("link").text if item.find("link") is not None else ""
+                            pub_date_raw = item.find("pubDate").text if item.find("pubDate") is not None else ""
+                            fonte = item.find("source").text if item.find("source") is not None else "Google News"
 
-                        # Converte a data de publicação para o fuso de Manaus e formata humanamente
-                        try:
-                            dt = parsedate_to_datetime(pub_date_raw).astimezone(FUSO_MANAUS)
-                            diff_dias = (hoje_data - dt.date()).days
-                            hora_formatada = dt.strftime("%H:%M")
-                            if diff_dias == 0:
-                                data_formatada = f"Hoje às {hora_formatada} (Horário de Manaus)"
-                            elif diff_dias == 1:
-                                data_formatada = f"Ontem às {hora_formatada}"
-                            elif diff_dias > 1:
-                                data_formatada = f"{dt.strftime('%d/%m/%Y')} (há {diff_dias} dias)"
-                            else:
-                                data_formatada = dt.strftime("%d/%m/%Y às %H:%M")
-                        except Exception:
-                            dt = datetime.now(FUSO_MANAUS)
-                            data_formatada = dt.strftime("%d/%m/%Y")
+                            if not titulo or titulo in titulos_vistos:
+                                continue
+                            titulos_vistos.add(titulo)
 
-                        noticias_brutas.append({
-                            "titulo": titulo,
-                            "link": link,
-                            "data": data_formatada,
-                            "dt_sort": dt,
-                            "fonte": fonte
-                        })
+                            try:
+                                dt = parsedate_to_datetime(pub_date_raw).astimezone(FUSO_MANAUS)
+                                diff_dias = (hoje_data - dt.date()).days
+                                hora_formatada = dt.strftime("%H:%M")
+                                if diff_dias == 0:
+                                    data_formatada = f"Hoje às {hora_formatada} (Horário de Manaus)"
+                                elif diff_dias == 1:
+                                    data_formatada = f"Ontem às {hora_formatada}"
+                                elif diff_dias > 1:
+                                    data_formatada = f"{dt.strftime('%d/%m/%Y')} (há {diff_dias} dias)"
+                                else:
+                                    data_formatada = dt.strftime("%d/%m/%Y às %H:%M")
+                            except Exception:
+                                dt = datetime.now(FUSO_MANAUS)
+                                data_formatada = dt.strftime("%d/%m/%Y")
 
-                    # Ordena estritamente pelas notícias mais recentes primeiro (hoje / últimas horas)
-                    noticias_brutas.sort(key=lambda x: x["dt_sort"], reverse=True)
-                    # Remove dt_sort para manter dicionário 100% serializável em JSON
-                    noticias_brutas = [
-                        {"titulo": x["titulo"], "link": x["link"], "data": x["data"], "fonte": x["fonte"]}
-                        for x in noticias_brutas[:max_itens]
-                    ]
-        except Exception as e:
-            print(f"⚠️ [Apolo] Falha ao consultar feed RSS: {e}")
+                            noticias_brutas.append({
+                                "titulo": titulo,
+                                "link": link,
+                                "data": data_formatada,
+                                "dt_sort": dt,
+                                "fonte": fonte
+                            })
+            except Exception as e:
+                print(f"⚠️ [Apolo] Falha ao consultar feed RSS ({termo_busca}): {e}")
 
-        # Se o feed falhar, fallback de contingência ancorado na realidade da clínica
-        if not noticias_brutas:
-            noticias_brutas = [
+        # Ordena estritamente pelas notícias mais recentes primeiro (hoje / últimas horas)
+        noticias_brutas.sort(key=lambda x: x["dt_sort"], reverse=True)
+        noticias_limpas = [
+            {"titulo": x["titulo"], "link": x["link"], "data": x["data"], "fonte": x["fonte"]}
+            for x in noticias_brutas[:max_itens]
+        ]
+
+        # Se o feed falhar por rede, fallback dinâmico ancorado na data de hoje
+        if not noticias_limpas:
+            hora_agora = datetime.now(FUSO_MANAUS).strftime("Hoje às %H:%M (Horário de Manaus)")
+            noticias_limpas = [
                 {
                     "titulo": "INSS intensifica pente-fino de auxílios e convoca segurados para perícias presenciais e Atestmed",
                     "link": "https://gov.br/inss",
-                    "data": datetime.now(FUSO_MANAUS).strftime("Hoje às %H:%M (Horário de Manaus)"),
+                    "data": hora_agora,
                     "fonte": "Portal Gov.br / Previdência"
                 },
                 {
                     "titulo": "Novas diretrizes para concessão de BPC/LOAS em casos de Autismo (TEA) e doenças incapacitantes",
                     "link": "https://gov.br/inss",
-                    "data": datetime.now(FUSO_MANAUS).strftime("Hoje às %H:%M (Horário de Manaus)"),
+                    "data": hora_agora,
                     "fonte": "Portal Gov.br"
                 }
             ]
 
-        return noticias_brutas
+        return noticias_limpas
 
     def gerar_boletim_ia(self, noticias: List[Dict[str, str]], tema_solicitado: str = "geral") -> BoletimApolo:
         """
@@ -237,6 +383,16 @@ class ApoloNoticias:
 
         hoje_str = datetime.now(FUSO_MANAUS).strftime("%d/%m/%Y")
 
+        # Carrega histórico para bloquear pautas idênticas de edições anteriores
+        historico = obter_historico_envios_apolo()
+        ultimos_boletins = historico.get("boletins_semanais", [])[-3:]
+        pautas_anteriores = []
+        for b in ultimos_boletins:
+            data_b = b.get("data", "")
+            for p_ant in b.get("pautas", []):
+                pautas_anteriores.append(f"[{data_b}] {p_ant}")
+        bloqueio_boletim = "\n".join(pautas_anteriores) if pautas_anteriores else "Nenhuma pauta anterior registrada."
+
         eh_tema_geral = not tema_solicitado or tema_solicitado.lower().strip() in [
             "geral", "todas", "noticias", "notícias", "semanal", "gerais", "padrao", "padrão"
         ]
@@ -245,17 +401,23 @@ class ApoloNoticias:
         eh_tema_pop = any(p in (tema_solicitado or "").lower() for p in palavras_pop)
 
         if eh_tema_geral:
-            diretriz_temas = """
-AS 8 TEMÁTICAS OBRIGATÓRIAS (UMA PARA CADA UMA DAS 8 PAUTAS DA CLÍNICA):
-Distribua as 8 pautas cobrindo exatamente estas 8 frentes de atuação da clínica CSOAM:
-Pauta 1: Autismo (TEA) e o BPC/LOAS (Avaliação biopsicossocial, direitos das mães atípicas, adicional e negativas indevidas).
-Pauta 2: Hérnia de Disco, Coluna e Ortopedia (Incapacidade laborativa na prática vs. desculpa de 'doença degenerativa').
-Pauta 3: Pente-Fino do INSS e Convocação (Como organizar os documentos para não ter o benefício cancelado de surpresa).
-Pauta 4: Atestmed e Perícia Documental (Erros comuns no envio do atestado no Meu INSS que cancelam o pedido).
-Pauta 5: Saúde Mental no Trabalho (Burnout, Depressão grave e Ansiedade: como provar o nexo causal e o que o laudo deve ter).
-Pauta 6: Doenças Graves e Câncer (Mama, próstata, cardiopatia grave: isenção de carência e rapidez na concessão).
-Pauta 7: O Laudo Ideal para o INSS e Erros Fatais (O que o médico do SUS/plano esquece de colocar que causa 80% das reprovações).
-Pauta 8: Aposentadoria por Incapacidade Permanente e Adicional de 25% (Incapacidade total e definitiva e auxílio de acompanhante).
+            diretriz_temas = f"""
+DIRETRIZ DE DISTRIBUIÇÃO E DINAMISMO EDITORIAL PARA AS 8 PAUTAS DA SEMANA:
+Para garantir que a Karine e o Dr. Cleverson tenham sempre conteúdo fresco, variado e de alto impacto, distribua as 8 pautas conectando-as DIRETAMENTE com as notícias reais recentes coletadas no Google News:
+
+- Pauta 1: A Notícia Mais Quente da Semana no INSS (com base direta em uma das notícias reais coletadas: mutirões, novas regras de aposentadoria 2027, 13º salário, portarias recentes).
+- Pauta 2: BPC/LOAS e PCD/Autismo (Aborde um ângulo novo: despesas médicas que abatem a renda, laudo de terapeuta ocupacional/fonoaudiólogo, ou a prova da barreira social).
+- Pauta 3: Ortopedia, Coluna e LER/DORT (Novos ângulos: perícia de punho/túnel do carpo, joelho/menisco, ou a diferença entre dor temporária e incapacidade para trabalho braçal).
+- Pauta 4: Saúde Mental e Nexo com o Trabalho (Aborde: síndrome do pânico, transtorno bipolar ou laudo do psiquiatra vs. do psicólogo).
+- Pauta 5: Atestmed, Teleperícia e Eficiência Documental (Aborde: exigência de assinatura digital ICP-Brasil, prazo de resposta ou o que fazer quando o Atestmed é indeferido).
+- Pauta 6: Doenças Graves, Câncer e Doenças Raras (Aborde: cardiopatia grave, esclerose múltipla, neoplasia maligna ou isenção de carência de 12 meses).
+- Pauta 7: Aposentadoria por Incapacidade Permanente e Adicional de 25% (Aborde: reavaliação bienal, situações que garantem os 25% mesmo com cuidador familiar).
+- Pauta 8: Estratégia de Prova Pericial e Defesa do Segurado (Aborde: quesitos periciais, importância do assistente técnico ou o que o perito judicial analisa na impugnação).
+
+REGRA ANTI-REPETIÇÃO ESTRITA:
+Nas semanas anteriores já foram publicadas as seguintes pautas:
+{bloqueio_boletim}
+É TERMINANTEMENTE PROIBIDO repetir os mesmos títulos, ganchos ou abordagens acima! Crie pautas com ganchos novos, ângulos surpreendentes e ancoradas na realidade desta semana.
 """
         elif eh_tema_pop:
             diretriz_temas = f"""
@@ -871,6 +1033,8 @@ Cruze as notícias recentes com as diretrizes solicitadas para o Dr. Cleverson (
             caminho_pdf=caminho_pdf,
             nome_solicitante=nome_solicitante
         )
+        if sucesso:
+            registrar_envio_boletim_semanal(boletim)
 
         tempo_total = time.time() - inicio
         return {
@@ -883,40 +1047,82 @@ Cruze as notícias recentes com as diretrizes solicitadas para o Dr. Cleverson (
 
     def gerar_comunicados_diarios_canal(self, tema: str = "geral") -> LoteComunicadosCanal:
         """
-        Gera 2 comunicados diários no estilo idêntico do Dr. Cleverson para o Canal do WhatsApp.
+        Gera EXATAMENTE 2 comunicados diários inéditos, reais e de alto impacto para o Canal do WhatsApp:
+        - Comunicado 1: FATO DO DIA / NOTÍCIA REAL E ATUAL DO INSS (das últimas 24-48h).
+        - Comunicado 2: ORIENTAÇÃO PRÁTICA DO PERITO (TEMA DO DIA DA SEMANA).
+        Utiliza histórico anti-repetição rigoroso e grounded nas notícias em tempo real do Google News.
         """
         if not self.client:
             raise RuntimeError("Cliente GenAI não inicializado no Apolo.")
 
-        hoje_data = datetime.now(FUSO_MANAUS).strftime("%d/%m/%Y")
+        hoje_dt = datetime.now(FUSO_MANAUS)
+        hoje_data = hoje_dt.strftime("%d/%m/%Y")
 
-        prompt = f"""
-Você é o APOLO (☀️), Co-piloto de Conteúdo e Comunicação do Dr. Cleverson Redivo (Médico Perito, CSOAM e OrientaPrev).
+        # 1. Busca notícias reais e quentes das últimas 24-48h
+        noticias_reais = self.buscar_noticias_inss(tema=tema, max_itens=16)
 
-Sua tarefa diária é criar EXATAMENTE 2 COMUNICADOS INÉDITOS E DE ALTO IMPACTO para o CANAL OFICIAL DO WHATSAPP do Dr. Cleverson ("OrientaPrev Digital | Radar Previdenciário").
+        # 2. Obtém o foco editorial e temático do dia da semana (Segunda a Domingo)
+        foco_dia = obter_foco_editorial_do_dia(hoje_dt)
 
-ESTILO OBRIGATÓRIO DO DR. CLEVERSON:
-- Começa com headline impactante em caixa alta com emoji de alerta: 🚨 [TÍTULO IMPACTANTE]
-- Introdução conversacional com 📢 apresentando a dor ou dúvida do segurado
-- Tópicos explicativos com emojis (❌, ✅ ou números 1️⃣, 2️⃣, 3️⃣) explicando a regra prática sem juridiquês
-- Seção obrigatória: 👨‍⚕️ DICA DO DR. CLEVERSON (dica médica e pericial prática)
+        # 3. Carrega histórico de envios anteriores para BLOQUEAR repetições
+        historico = obter_historico_envios_apolo()
+        ultimos_envios = historico.get("comunicados_canal", [])[-14:]
+        lista_bloqueio = []
+        for u in ultimos_envios:
+            lista_bloqueio.append(f"- Data: {u.get('data')} | Título: {u.get('titulo')} | Resumo: {u.get('resumo')}")
+        texto_bloqueio = "\n".join(lista_bloqueio) if lista_bloqueio else "Nenhum histórico recente registrado."
+
+        prompt_sistema = f"""
+Você é o APOLO (☀️), Co-piloto Estratégico de Conteúdo e Comunicação do Dr. Cleverson Redivo (Médico Perito Judicial, CSOAM e OrientaPrev).
+
+Sua missão diária é produzir EXATAMENTE 2 COMUNICADOS INÉDITOS, REAIS, ATUAIS E DE ALTO IMPACTO para o CANAL OFICIAL DO WHATSAPP ("OrientaPrev Digital | Radar Previdenciário").
+
+ESTRUTURA OBRIGATÓRIA DOS 2 COMUNICADOS DE HOJE:
+-------------------------------------------------------------------------------------
+📌 COMUNICADO 1: FATO DO DIA / NOTÍCIA REAL E ATUAL DO INSS (ÚLTIMAS 24-48H)
+- OBRIGATÓRIO: Ancorar diretamente em uma das notícias reais e recentes coletadas hoje do Google News.
+- Traga a manchete real (ex: mutirões de perícia, novas regras de aposentadoria 2027, 13º salário dos novos aposentados, portaria de teleperícia, etc.).
+- Explique o que esse fato real muda imediatamente na vida do trabalhador/segurado.
+- Dê a visão crítica do Dr. Cleverson sobre o impacto real dessa notícia.
+
+📌 COMUNICADO 2: ORIENTAÇÃO PRÁTICA DO PERITO — TEMA DO DIA: {foco_dia['dia_nome'].upper()}
+- FOCO EDITORIAL DE HOJE: {foco_dia['pilar']}
+- DIRETRIZ CLÍNICA: {foco_dia['orientacao']}
+- Traga uma orientação médico-pericial profunda, prática e combativa do Dr. Cleverson sobre {foco_dia['pilar']}, ensinando o "pulo do gato" que o perito avalia e como o segurado deve se proteger.
+
+=====================================================================================
+REGRA ANTI-REPETIÇÃO ESTRITA (MEMÓRIA DE ENVIOS ANTERIORES):
+Nas últimas edições do canal, já foram enviados os seguintes temas e assuntos:
+{texto_bloqueio}
+
+É TERMINANTEMENTE PROIBIDO:
+1. Repetir títulos, resumos ou abordagens idênticas aos já enviados acima.
+2. Se nos últimos dias já falamos de Atestmed ou BPC Autismo, hoje é PROIBIDO repetir esse mesmo enfoque. Traga novidades reais e aprofunde o tema específico de hoje ({foco_dia['pilar']})!
+=====================================================================================
+
+FORMATO VISUAL OBRIGATÓRIO DE CADA TEXTO PARA WHATSAPP:
+- Começa com headline impactante em caixa alta com emoji: 🚨 [TÍTULO IMPACTANTE]
+- Introdução conversacional com 📢 apresentando a notícia real ou o problema prático
+- Tópicos explicativos com emojis (❌, ✅ ou 1️⃣, 2️⃣, 3️⃣) explicando a regra sem juridiquês
+- Seção obrigatória: 👨‍⚕️ DICA DO DR. CLEVERSON (dica pericial prática e valiosa)
 - Alerta preventivo com ⚠️
-- Chamada para compartilhamento com 📲
+- Chamada para compartilhamento com 📲 ("Compartilhe com quem precisa saber disso!")
 - Assinatura oficial:
 Dr. Cleverson Redivo
 OrientaPrev Digital | Radar Previdenciário
 
-📚 Referências: [Leis, Decretos ou Portarias aplicáveis]
+📚 Referências: [Leis, Decretos, Portarias ou Fonte da Notícia]
+"""
 
-DATA DE HOJE: {hoje_data}
-TEMA OU DIRECIONAMENTO: {tema}
+        prompt_usuario = f"""
+DATA DE HOJE: {hoje_data} ({foco_dia['dia_nome']} em Manaus)
+TEMA EDITORIAL DO DIA: {foco_dia['pilar']} ({foco_dia['orientacao']})
+TEMA SOLICITADO: {tema}
 
-Crie 2 comunicados inéditos hoje variando entre os temas cruciais da clínica:
-- Benefício por Incapacidade / Auxílio-Doença / Atestmed
-- Doenças da Coluna, Ortopedia e Lesões do Trabalho
-- BPC/LOAS para Autismo (TEA) ou Deficiências e Idosos
-- Pente-fino, cancelamento indevido e como recorrer
-- Doenças Graves, Câncer e isenção de carência
+NOTÍCIAS REAIS COLETADAS EM TEMPO REAL NO GOOGLE NEWS:
+{json.dumps(noticias_reais, ensure_ascii=False, indent=2)}
+
+Elabore os 2 comunicados diários com excelência e total rigor anti-repetição conforme as diretrizes.
 """
 
         for tentativa in range(1, 4):
@@ -924,11 +1130,12 @@ Crie 2 comunicados inéditos hoje variando entre os temas cruciais da clínica:
                 try:
                     res = self.client.models.generate_content(
                         model=modelo,
-                        contents=prompt,
-                        config={
-                            "response_mime_type": "application/json",
-                            "response_schema": LoteComunicadosCanal
-                        }
+                        contents=[prompt_sistema, prompt_usuario],
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            response_schema=LoteComunicadosCanal,
+                            temperature=0.3
+                        )
                     )
                     lote = LoteComunicadosCanal.model_validate_json(res.text)
                     lote.data_formatada = f"{hoje_data} (Horário de Manaus)"
@@ -1043,6 +1250,8 @@ Crie 2 comunicados inéditos hoje variando entre os temas cruciais da clínica:
 
         lote = self.gerar_comunicados_diarios_canal(tema=tema)
         sucesso = self.enviar_comunicados_canal_email(lote, destinatarios=destinatarios)
+        if sucesso:
+            registrar_envio_comunicados_canal(lote.comunicados)
 
         tempo_total = time.time() - inicio
         return {

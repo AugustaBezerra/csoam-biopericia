@@ -1,0 +1,90 @@
+{
+  "comunicados_canal": [
+    {
+      "data": "21/11/2026",
+      "titulo": "Comunicado 1 - Coluna e Doença Degenerativa",
+      "resumo": "Dores crônicas na coluna causadas por doenças degenerativas e negativas do INSS."
+    },
+    {
+      "data": "21/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS para TEA, Deficiências e Idosos",
+      "resumo": "BPC/LOAS e critérios de renda familiar para concessão."
+    },
+    {
+      "data": "22/11/2026",
+      "titulo": "Comunicado 1 - Atestado Médico Digital (ATESTMED)",
+      "resumo": "Auxílio-Doença pelo Atestmed e erros no envio de atestados digitais."
+    },
+    {
+      "data": "22/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS para Autismo e Deficiências",
+      "resumo": "Direitos de famílias atípicas no BPC/LOAS."
+    },
+    {
+      "data": "23/11/2026",
+      "titulo": "Comunicado 1 - Pente-Fino do INSS: Saiba Como Agir",
+      "resumo": "Convocação do INSS para revisão de benefícios e como preparar documentos."
+    },
+    {
+      "data": "23/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS para Crianças com Autismo (TEA)",
+      "resumo": "Documentação e laudo médico para comprovação de TEA no INSS."
+    },
+    {
+      "data": "24/11/2026",
+      "titulo": "Comunicado 1 - Erros no Atestmed",
+      "resumo": "Detalhes que causam cancelamento de atestados no Meu INSS."
+    },
+    {
+      "data": "24/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS para Autismo (TEA)",
+      "resumo": "Exigências burocráticas do BPC para autismo."
+    },
+    {
+      "data": "25/11/2026",
+      "titulo": "Comunicado 1 - Atestmed e Benefício Negado",
+      "resumo": "Atestmed reprovado e caminhos para perícia presencial."
+    },
+    {
+      "data": "25/11/2026",
+      "titulo": "Comunicado 2 - Dor na Coluna e Benefícios Previdenciários",
+      "resumo": "Limitações de mobilidade na coluna e auxílio-doença."
+    },
+    {
+      "data": "26/11/2026",
+      "titulo": "Comunicado 1 - Atestmed e Auxílio-Doença",
+      "resumo": "Erros no envio do atestado no Atestmed."
+    },
+    {
+      "data": "26/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS TEA e Idosos",
+      "resumo": "Requisitos de concessão do BPC."
+    },
+    {
+      "data": "27/11/2026",
+      "titulo": "Comunicado 1 - Pente-fino e Cancelamento Indevido",
+      "resumo": "Notificações do INSS de cancelamento e prazos de defesa."
+    },
+    {
+      "data": "27/11/2026",
+      "titulo": "Comunicado 2 - BPC/LOAS para Autismo (TEA), Deficiências e Idosos",
+      "resumo": "Avaliação social e médica no BPC."
+    }
+  ],
+  "boletins_semanais": [
+    {
+      "data": "23/11/2026",
+      "titulo_boletim": "Boletim Apolo: Pautas Estratégicas de Alto Engajamento para o Dr. Cleverson",
+      "pautas": [
+        "BPC/LOAS para Autismo: O INSS NÃO PODE NEGAR MAIS!",
+        "HÉRNIA DE DISCO: INSS te chama de 'degenerado' e nega seu benefício? ABSURDO!",
+        "PENTE-FINO DO INSS: Recebeu a carta de convocação? NÃO ENTRE EM PÂNICO!",
+        "ATESTMED: O erro que CANCELA seu pedido de auxílio-doença no INSS!",
+        "SAÚDE MENTAL NO TRABALHO: Burnout e Depressão dão direito a benefício? SIM!",
+        "DOENÇAS GRAVES E CÂNCER: Seu benefício do INSS sai na HORA e SEM CARÊNCIA!",
+        "O LAUDO IDEAL para o INSS: O erro FATAL que seu médico do SUS/Plano comete!",
+        "APOSENTADORIA POR INCAPACIDADE PERMANENTE: Você tem direito ao ADICIONAL de 25%?"
+      ]
+    }
+  ]
+}
