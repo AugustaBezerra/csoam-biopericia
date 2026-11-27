@@ -275,22 +275,17 @@ class ApoloNoticias:
         consultas = []
         if not tema or tema.lower().strip() in ["geral", "todas", "noticias", "notícias"]:
             consultas = [
-                'INSS perícia médica when:3d',
-                'INSS benefício "auxílio-doença" OR Atestmed when:3d',
-                'INSS pente-fino OR convocação OR revisão when:3d',
-                'INSS BPC LOAS autismo OR deficiência when:3d',
-                'Previdência Social aposentadoria novas regras when:3d'
+                'INSS ("perícia médica" OR benefício OR aposentadoria OR "regras 2027") when:3d',
+                'INSS ("auxílio-doença" OR Atestmed OR "BPC LOAS" OR "pente-fino") when:3d'
             ]
         elif eh_tema_pop:
             consultas = [
-                f'({tema} OR lesão OR cirurgia OR saúde OR polêmica OR "em alta") when:3d',
-                f'{tema} esporte atleta lesão when:3d'
+                f'({tema} OR lesão OR cirurgia OR saúde OR polêmica OR "em alta") when:3d'
             ]
         else:
             consultas = [
                 f'INSS {tema} when:3d',
-                f'"perícia médica" {tema} when:3d',
-                f'{tema} Previdência when:3d'
+                f'"perícia médica" {tema} when:3d'
             ]
 
         headers = {
@@ -304,7 +299,7 @@ class ApoloNoticias:
         for termo_busca in consultas:
             url = f"https://news.google.com/rss/search?q={quote(termo_busca)}&hl=pt-BR&gl=BR&ceid=BR:pt-419"
             try:
-                resp = requests.get(url, headers=headers, timeout=8)
+                resp = requests.get(url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     root = ET.fromstring(resp.content)
                     channel = root.find("channel")
