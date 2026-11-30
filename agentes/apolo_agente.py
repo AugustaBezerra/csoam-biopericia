@@ -1593,6 +1593,156 @@ MISSÃO PRINCIPAL: RADAR DE TRENDS, CONTEÚDO MAGNÉTICO E LIVROS OFICIAIS
         "action_details": None
     }
 
+
+# ---------------------------------------------------------
+# Módulo de Direção de Live em Tempo Real (Apolo & Asclépio)
+# ---------------------------------------------------------
+
+class CardApoloLive(BaseModel):
+    status_ritmo: str = Field(description="Avaliação concisa da energia e andamento da live (ex: 'Excelente energia — 15 min de transmissão', 'Atenção ao tempo: respire e desacelere um pouco')")
+    alerta_clareza: Optional[str] = Field(default=None, description="Alerta se o Dr. Cleverson usou termo médico complexo/juridiquês e como traduzir para o popular (ex: 'Você disse radiculopatia -> Diga: dor no ciático que trava as pernas'). Se a linguagem esteve 100% clara, retorne null")
+    gatilho_engajamento: str = Field(description="Chamada para a ação prática no momento certo (ex: 'Peça para mandarem aviãozinho para amigos com dor nas costas', 'Pergunte no chat quem já teve perícia negada')")
+    proximo_bloco: str = Field(description="Direcionamento para o próximo tópico ou gancho para manter a retenção alta")
+
+
+class CardAsclepioLive(BaseModel):
+    seguidor: str = Field(description="Nome ou @ do seguidor identificado no chat da live")
+    pergunta_chat: str = Field(description="Dúvida real identificada visualmente no chat ou no áudio")
+    doenca_identificada: str = Field(description="Patologia, CID ou condição médica envolvida")
+    orientacao_dr_cleverson: str = Field(description="Orientação médico-pericial direta para o Dr. Cleverson falar no microfone em 2 a 3 frases afiadas")
+    exames_laudos_chave: str = Field(description="Os exames e relatórios indispensáveis que o perito do INSS exige para esse caso")
+    armadilha_inss: str = Field(description="A principal armadilha ou motivo que leva o INSS a negar esse pedido")
+
+
+class FeedbackLiveGeral(BaseModel):
+    apolo: CardApoloLive
+    asclepio: Optional[CardAsclepioLive] = None
+
+
+class ApoloLiveDirector:
+    """Co-piloto e Diretor de Transmissão ao Vivo para Karine e Dr. Cleverson."""
+
+    def __init__(self):
+        self.client = inicializar_cliente_genai()
+
+    def analisar_momento_live(
+        self,
+        frame_b64: Optional[str] = None,
+        audio_texto: Optional[str] = None,
+        tempo_live_minutos: int = 0,
+        topico_atual: str = "Geral / Perícia Médica do INSS"
+    ) -> Dict[str, Any]:
+        """
+        Analisa multimodalmente (imagem da Tela 2 + áudio recente) a transmissão ao vivo:
+        - Apolo analisa a oratória, linguagem popular, ritmo e gatilhos de engajamento.
+        - Identifica a melhor dúvida médica no chat na tela.
+        - Asclépio é acionado para gerar a conduta médico-pericial perfeita para o Dr. responder.
+        """
+        if not self.client:
+            return {"status": "erro", "mensagem": "Cliente GenAI não inicializado."}
+
+        partes_conteudo = []
+        import base64
+
+        if frame_b64:
+            try:
+                # Remove prefixo data:image/...;base64, se existir
+                if "," in frame_b64:
+                    frame_b64 = frame_b64.split(",", 1)[1]
+                raw_bytes = base64.b64decode(frame_b64)
+                partes_conteudo.append(
+                    types.Part.from_bytes(data=raw_bytes, mime_type="image/jpeg")
+                )
+            except Exception as e:
+                print(f"⚠️ [Apolo Live] Falha ao decodificar frame: {e}")
+
+        prompt_sistema = f"""
+Você é o APOLO (☀️), Diretor de Transmissão e Co-piloto de Lives do Dr. Cleverson Redivo (@drcleversonredivo) e da clínica CSOAM.
+Você atua ao lado de Karine (produtora) na cabine de comando da Live.
+
+SEU PAPEL:
+1. Analisar a imagem da Tela 2 (que contém o vídeo da live do Dr. Cleverson e a área de comentários/chat dos seguidores) e o que está sendo falado.
+2. Ler os comentários do chat visíveis na tela. Ignore 'olá', 'boa noite' ou saudações. Identifique a dúvida mais relevante de um seguidor real sobre perícia médica, INSS, BPC, benefícios ou doenças.
+3. Avaliar a fala do Dr. Cleverson:
+   - Identificar 'juridiquês' ou termos médicos difíceis e fornecer a tradução popular imediata (ex: 'espondiloartrose' -> 'desgaste na coluna').
+   - Avaliar o ritmo e tempo de live ({tempo_live_minutos} minutos).
+   - Sugerir um gancho explosivo ou CTA para engajamento (aviãozinho, curtir, comentar).
+   - Indicar o próximo bloco de conteúdo.
+
+Se encontrar uma dúvida médica clara de seguidor no chat ou no áudio, extraia o nome do seguidor e a pergunta exata.
+"""
+        texto_usuario = f"""
+TEMPO DECORRIDO DA LIVE: {tempo_live_minutos} minutos
+TÓPICO ATUAL: {topico_atual}
+FALA/ÁUDIO RECENTE CAPTURADO:
+"{audio_texto or 'Áudio em transmissão contínua...'}"
+
+Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apolo e a melhor pergunta do chat.
+"""
+        partes_conteudo.append(prompt_sistema)
+        partes_conteudo.append(texto_usuario)
+
+        dados_apolo = None
+        pergunta_chat_detectada = None
+        nome_seguidor_detectado = None
+
+        for modelo in MODELOS_PREFERENCIAIS:
+            try:
+                res = self.client.models.generate_content(
+                    model=modelo,
+                    contents=partes_conteudo,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=FeedbackLiveGeral,
+                        temperature=0.3
+                    )
+                )
+                dados_brutos = json.loads(res.text)
+                dados_apolo = dados_brutos.get("apolo", {})
+                asclepio_data = dados_brutos.get("asclepio")
+                if asclepio_data and asclepio_data.get("pergunta_chat"):
+                    pergunta_chat_detectada = asclepio_data.get("pergunta_chat")
+                    nome_seguidor_detectado = asclepio_data.get("seguidor", "Seguidor da Live")
+                break
+            except Exception as e:
+                print(f"⚠️ [Apolo Live] Erro com {modelo}: {e}")
+                time.sleep(0.5)
+
+        if not dados_apolo:
+            dados_apolo = {
+                "status_ritmo": f"Transmissão ao vivo em andamento ({tempo_live_minutos} min). Ritmo estável.",
+                "alerta_clareza": None,
+                "gatilho_engajamento": "Peça aos seguidores para mandarem a live no aviãozinho para quem precisa de ajuda no INSS!",
+                "proximo_bloco": "Aprofundar nos erros comuns de laudos médicos que reprovam no INSS."
+            }
+
+        # Aciona Asclépio para consultoria clínica se houver pergunta ou tópico médico
+        card_asclepio = None
+        duvida_para_asclepio = pergunta_chat_detectada or (audio_texto if len(audio_texto or "") > 15 else None)
+        if duvida_para_asclepio:
+            try:
+                from asclepio_agente import consultar_asclepio_para_live
+                res_asclepio = consultar_asclepio_para_live(duvida_para_asclepio, contexto_doenca=topico_atual)
+                if res_asclepio and res_asclepio.get("orientacao_medico_pericial"):
+                    card_asclepio = {
+                        "seguidor": nome_seguidor_detectado or "Seguidor da Live",
+                        "pergunta_chat": duvida_para_asclepio,
+                        "doenca_identificada": res_asclepio.get("doenca_identificada", "Condição Médica"),
+                        "orientacao_dr_cleverson": res_asclepio.get("orientacao_medico_pericial", ""),
+                        "exames_laudos_chave": res_asclepio.get("exames_laudos_chave", ""),
+                        "armadilha_inss": res_asclepio.get("armadilha_pericial", "")
+                    }
+            except Exception as e_asc:
+                print(f"⚠️ [Apolo Live] Falha ao acionar Asclépio: {e_asc}")
+
+        return {
+            "status": "sucesso",
+            "tempo_live_minutos": tempo_live_minutos,
+            "apolo": dados_apolo,
+            "asclepio": card_asclepio
+        }
+
+
 ApoloAgente = ApoloNoticias
 
 

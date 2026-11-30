@@ -654,6 +654,60 @@ Analise os dados e retorne a Ficha Pericial rigorosamente conforme o esquema est
         return caminho_pdf, dados_ficha
 
 
+class RespostaClinicaLive(BaseModel):
+    doenca_identificada: str = Field(description="Patologia, CID ou condição médica citada pelo seguidor")
+    orientacao_medico_pericial: str = Field(description="A orientação pericial direta para o Dr. Cleverson responder na live em 2 a 3 frases claras e objetivas")
+    exames_laudos_chave: str = Field(description="Os exames complementares e documentos fundamentais que o perito do INSS/judicial exige para esse caso")
+    armadilha_pericial: str = Field(description="O erro comum ou motivo principal pelo qual o INSS nega esse benefício")
+
+
+def consultar_asclepio_para_live(duvida_paciente: str, contexto_doenca: str = "") -> Dict[str, Any]:
+    """
+    Sub-rotina médica ultrarrápida do Asclépio para suporte em tempo real durante transmissões ao vivo.
+    Analisa a dúvida clínica/médico-pericial enviada pelo chat e formula a fundamentação para o Dr. Cleverson.
+    """
+    if not duvida_paciente or len(duvida_paciente.strip()) < 3:
+        return {}
+
+    client = inicializar_cliente_genai()
+    if not client:
+        return {}
+
+    prompt_sistema = """
+Você é o ASCLÉPIO (⚕️), o Cronista Clínico e Pericial da CSOAM (Saúde Ocupacional e Assistência Médica).
+Você atua como o SUPORTE MÉDICO-PERICIAL DE BASTIDORES do Dr. Cleverson Redivo (@drcleversonredivo) durante uma live ao vivo.
+
+Seu objetivo é analisar a dúvida de um seguidor/paciente que acabou de aparecer no chat da live e fornecer, em linguagem médica precisa e direta:
+1. A doença / CID ou condição identificada.
+2. A orientação médico-pericial chave para o Dr. Cleverson falar no microfone (2 a 3 frases afiadas, ensinando a provar incapacidade funcional e não apenas diagnóstico).
+3. Quais exames de imagem, relatórios ou testes de mobilidade são indispensáveis levar na perícia.
+4. A maior armadilha do INSS para esse caso (ex: alegar que é doença degenerativa, indeferir por falta de DII, ou avaliar só o raio-X).
+Seja extremamente enxuto, clínico e assertivo.
+"""
+    prompt_usuario = f"""
+DÚVIDA DO SEGUIDOR NO CHAT:
+"{duvida_paciente}"
+
+CONTEXTO ADICIONAL / TÓPICO DA LIVE:
+{contexto_doenca}
+"""
+    for modelo in MODELOS_PREFERENCIAIS:
+        try:
+            res = client.models.generate_content(
+                model=modelo,
+                contents=[prompt_sistema, prompt_usuario],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RespostaClinicaLive,
+                    temperature=0.2
+                )
+            )
+            return json.loads(res.text)
+        except Exception:
+            continue
+    return {}
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 2:
         p_ent = sys.argv[1]

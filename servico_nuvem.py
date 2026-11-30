@@ -547,6 +547,39 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                 self._responder_json(500, {"erro": str(e)})
             return
 
+        # Rota de Análise em Tempo Real para Lives (Apolo & Asclépio)
+        if self.path in ("/apolo/live/analisar", "/live/analisar"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            post_body = self.rfile.read(content_len) if content_len > 0 else b""
+            frame_b64 = None
+            audio_texto = None
+            tempo_minutos = 0
+            topico_atual = "Geral / Perícia Médica"
+            if post_body:
+                try:
+                    payload = json.loads(post_body.decode('utf-8'))
+                    frame_b64 = payload.get("frame_b64")
+                    audio_texto = payload.get("audio_texto")
+                    tempo_minutos = int(payload.get("tempo_minutos", 0))
+                    topico_atual = payload.get("topico_atual", topico_atual)
+                except Exception as pe:
+                    print(f"⚠️ [Apolo Live Gateway] Erro ao decodificar JSON: {pe}")
+
+            try:
+                from apolo_agente import ApoloLiveDirector
+                diretor = ApoloLiveDirector()
+                res = diretor.analisar_momento_live(
+                    frame_b64=frame_b64,
+                    audio_texto=audio_texto,
+                    tempo_live_minutos=tempo_minutos,
+                    topico_atual=topico_atual
+                )
+                self._responder_json(200, res)
+            except Exception as e:
+                print(f"❌ [Apolo Live Gateway] Erro durante análise da live: {e}")
+                self._responder_json(500, {"status": "erro", "erro": str(e)})
+            return
+
         # Rota Padrão: Processamento de Pacientes (Hermes + Asclépio + Íris)
         with LOCK_EXECUCAO:
             if STATUS_EXECUCAO["ocupado"]:

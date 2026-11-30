@@ -173,12 +173,7 @@ class HermesArquivista:
             reader = pypdf.PdfReader(caminho_arquivo)
             writer = pypdf.PdfWriter()
             for page in reader.pages:
-                w = float(page.mediabox.width)
-                h = float(page.mediabox.height)
-                # Corrige páginas em que a mediabox original é retrato (w < h), mas a rotação interna (/Rotate 90 ou 270) força a página a ficar deitada
-                if w < h and page.rotation in (90, 270):
-                    page.rotation = 0
-                elif rotacao_graus in (90, 180, 270):
+                if rotacao_graus in (90, 180, 270):
                     page.rotate(rotacao_graus)
                 writer.add_page(page)
             pdf_bytes_io = io.BytesIO()
@@ -253,6 +248,12 @@ class HermesArquivista:
                 return "Carta de Concessão de Benefício INSS"
             if "decisão" in texto_lower or "decisao" in texto_lower:
                 return "Comunicação de Decisão INSS"
+            if "tarefa" in texto_lower or "processo" in texto_lower or "protocolo" in texto_lower:
+                return "Processo Administrativo Previdenciário (Meu INSS)"
+            if "cat" in texto_lower or "acidente de trabalho" in texto_lower:
+                return "Comunicação de Acidente de Trabalho (CAT)"
+            if "comprovante" in texto_lower:
+                return "Comprovante de Requerimento INSS"
             return "Documento Administrativo Previdenciário"
         else:
             if res_boitata.tipo_visual == "IDENTIFICACAO_PESSOAL":
@@ -303,6 +304,29 @@ class HermesArquivista:
         data_oficial = res_thoth.data_oficial or "9999-12-31"
 
         # 4. Classificação Taxonômica da CSOAM
+        nome_arq_lower = os.path.basename(caminho_arquivo).lower()
+        texto_lower = (res_thoth.texto_completo or "").lower()
+
+        termos_inss_doc = [
+            "portal de atendimento inss", "informações da tarefa", "informacoes da tarefa",
+            "protocolo de requerimento", "comunicação de acidente de trabalho",
+            "comunicacao de acidente de trabalho", "cadastro nacional de informações sociais",
+            "cadastro nacional de informacoes sociais", "extrato previdenciário",
+            "extrato previdenciario", "comprovante de requerimento"
+        ]
+        eh_processo_ou_adm_inss = (
+            nome_arq_lower.startswith("processo-") or
+            "processo-" in nome_arq_lower or
+            "comprovante" in nome_arq_lower or
+            nome_arq_lower.startswith("cat") or
+            "cat " in nome_arq_lower or
+            "extrato" in nome_arq_lower or
+            "cnis" in nome_arq_lower or
+            "carta-concessao" in nome_arq_lower or
+            "resultado-de-pericia" in nome_arq_lower or
+            any(t in texto_lower for t in termos_inss_doc)
+        )
+
         tem_termos_laudo = bool(res_thoth.gatilhos_laudo or res_thoth.cids)
 
         if consenso_pleno:
@@ -315,6 +339,9 @@ class HermesArquivista:
             elif res_boitata.tipo_visual == "EXAME_DE_IMAGEM":
                 cat_final = "3. EXAMES"
                 motivo_arbitragem = "Boitatá identificou exame de imagem (raio-X, ultrassom, tomografia)."
+            elif eh_processo_ou_adm_inss or (res_boitata.categoria_visual_sugerida == "4. INSS" and not any(k in nome_arq_lower for k in ["laudo", "atestado", "exame", "receita"])):
+                cat_final = "4. INSS"
+                motivo_arbitragem = "Processo administrativo ou documento oficial da Previdência Social (INSS)."
             elif tem_termos_laudo or (cat_thoth == "1. LAUDOS E RELATÓRIOS"):
                 cat_final = "1. LAUDOS E RELATÓRIOS"
                 termos_str = ", ".join(res_thoth.gatilhos_laudo[:3] + res_thoth.cids[:2])
@@ -770,10 +797,6 @@ Retorne estritamente um JSON com a estrutura:
                     pdf_bytes = self.converter_para_pdf_bytes(d["caminho_completo"], d.get("rotacao_graus", 0))
                     leitor = pypdf.PdfReader(io.BytesIO(pdf_bytes))
                     for pagina in leitor.pages:
-                        w_p = float(pagina.mediabox.width)
-                        h_p = float(pagina.mediabox.height)
-                        if w_p < h_p and pagina.rotation in (90, 270):
-                            pagina.rotation = 0
                         merger.add_page(pagina)
                 except Exception as e_c:
                     print(f"   ⚠️ [Hermes] Erro ao incorporar '{d['arquivo_original']}': {e_c}")
