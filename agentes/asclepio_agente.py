@@ -14,7 +14,7 @@ import sys
 import json
 import io
 import time
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from PIL import Image, ImageOps
 import pymupdf
