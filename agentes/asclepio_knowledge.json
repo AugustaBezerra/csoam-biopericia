@@ -2,7 +2,7 @@
   "versao": "1.0",
   "agente": "Asclépio — Cronista Pericial CSOAM",
   "criado_em": "2026-10-16T15:00:40.101016",
-  "ultima_atualizacao": "2026-11-17T08:05:13.196811",
+  "ultima_atualizacao": "2026-11-30T10:18:55.214249",
   "diretrizes_periciais": {
     "nexo_causal_b91": {
       "descricao": "Benefício acidentário (B91) ou acidente de qualquer natureza não exige carência mínima de 12 meses.",
@@ -235,20 +235,60 @@
       "regra_ouro": "[Mentoria Atena]: É fundamental revisar e aprimorar as regras de triagem da Íris para que ela interprete corretamente as conclusões críticas do Asclépio, especialmente aquelas relacionadas à elegibilidade do segurado. O status 'SUCESSO' deve refletir a viabilidade do caso, e não apenas a conclusão do processo. A definição de 'SUCESSO' para a Íris precisa ser reavaliada para evitar falsas expectativas."
     },
     {
-      "data": "2026-11-11T09:39:13.744935",
-      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
-      "dado_ou_doc": "Período de Graça / Qualidade de Segurado",
-      "erro_anterior": "Apontou perda de qualidade de segurado calculando 12 meses.",
-      "instrucao_medica": "O segurado comprovou desemprego involuntário no SINE, o que prorroga o período de graça para 24 meses pelo art. 15 da Lei 8.213/91.",
-      "regra_ouro": "Sempre considerar a prorrogação do período de graça para 24 meses em caso de desemprego involuntário comprovado (ex: SINE), conforme art. 15 da Lei 8.213/91."
+      "data": "2026-11-11T17:04:46.320497",
+      "paciente": "MUTIRÃO MARIA NÍVEA",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Asclépio identificou uma 'Perda de qualidade de segurado' (última contribuição em Setembro de 2013, período de graça expirado antes de 2019), o que representa uma pendência crítica para o benefício. No entanto, Íris comunicou um 'status_geral: SUCESSO', contradizendo diretamente a análise de Asclépio e induzindo a uma conclusão errônea.",
+      "instrucao_medica": "É imperativo revisar a lógica de Íris para interpretar os resultados de Asclépio. Íris não deve reportar 'SUCESSO' quando Asclépio identifica uma pendência fundamental como a 'Perda de qualidade de segurado'. A regra de triagem de Íris precisa ser ajustada para reconhecer e comunicar fielmente as conclusões críticas de Asclépio, garantindo que o status final reflita a realidade do processo.",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar a lógica de Íris para interpretar os resultados de Asclépio. Íris não deve reportar 'SUCESSO' quando Asclépio identifica uma pendência fundamental como a 'Perda de qualidade de segurado'. A regra de triagem de Íris precisa ser ajustada para reconhecer e comunicar fielmente as conclusões críticas de Asclépio, garantindo que o status final reflita a realidade do processo."
     },
     {
-      "data": "2026-11-17T08:05:13.196790",
-      "paciente": "ELIAS CADTE DA SILVA FERREIRA",
-      "dado_ou_doc": "Período de graça (qualidade de segurado)",
-      "erro_anterior": "O cálculo do período de graça foi de 12 meses, desconsiderando a comprovação de desemprego involuntário.",
-      "instrucao_medica": "Com a comprovação de desemprego involuntário no SINE, o período de graça é prorrogado para 24 meses, conforme o art. 15 da Lei 8.213/91.",
-      "regra_ouro": "Sempre verificar a comprovação de desemprego involuntário (ex: SINE) para aplicar a prorrogação do período de graça para 24 meses, conforme o art. 15 da Lei 8.213/91."
+      "data": "2026-11-17T12:23:32.967942",
+      "paciente": "EDUARDO JORGE CLARINDO",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Íris reportou 'SUCESSO' no status geral, contradizendo a informação de Asclépio de que o CNIS não foi fornecido e a qualidade de segurado não pôde ser determinada, o que configura uma pendência crítica.",
+      "instrucao_medica": "Revisar as regras de triagem da Íris para que o status geral reflita fielmente as pendências críticas levantadas por Asclépio. O status 'SUCESSO' não deve ser emitido quando há informações cruciais faltando que impedem a análise completa, como a ausência do CNIS.",
+      "regra_ouro": "[Mentoria Atena]: Revisar as regras de triagem da Íris para que o status geral reflita fielmente as pendências críticas levantadas por Asclépio. O status 'SUCESSO' não deve ser emitido quando há informações cruciais faltando que impedem a análise completa, como a ausência do CNIS."
+    },
+    {
+      "data": "2026-11-19T14:37:49.317325",
+      "paciente": "JILIATE FERREIRA DA SILVA",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' no status geral, o que contradiz diretamente a informação crítica levantada por Asclépio de que o paciente não possui CNIS e a qualidade de segurado é 'Não disponível'. Esta é uma falha grave na comunicação da triagem, pois um caso com ausência de CNIS não pode ser considerado um 'SUCESSO' sem ressalvas.",
+      "instrucao_medica": "É imperativo revisar os prompts ou as regras operacionais da Íris. Ela deve ser instruída a não reportar 'SUCESSO' quando Asclépio identificar pendências críticas ou informações faltantes que comprometam a elegibilidade ou a continuidade do processo do paciente. A Íris deve refletir fielmente as conclusões de Asclépio, especialmente as negativas ou de alerta, para garantir que a triagem seja precisa e não induza a erros.",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar os prompts ou as regras operacionais da Íris. Ela deve ser instruída a não reportar 'SUCESSO' quando Asclépio identificar pendências críticas ou informações faltantes que comprometam a elegibilidade ou a continuidade do processo do paciente. A Íris deve refletir fielmente as conclusões de Asclépio, especialmente as negativas ou de alerta, para garantir que a triagem seja precisa e não induza a erros."
+    },
+    {
+      "data": "2026-11-23T20:22:27.200711",
+      "paciente": "MUTIRÃO JODETE AZEVEDO",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' no status geral, o que contradiz diretamente a análise crítica do Asclépio que identificou 'Perda de qualidade de segurado' devido a pendências em todos os recolhimentos (IREC-INDPEND).",
+      "instrucao_medica": "O prompt ou as regras operacionais da Íris precisam ser revisados urgentemente. A Íris deve ser instruída a interpretar as conclusões do Asclépio de forma mais granular, especialmente quando há identificação de pendências críticas como a 'Perda de qualidade de segurado'. O status 'SUCESSO' deve ser reservado apenas para cenários onde não há impedimentos significativos. Em casos como este, a Íris deveria reportar um status como 'PENDÊNCIA CRÍTICA', 'REPROVADO' ou 'NECESSITA AÇÃO', detalhando a razão.",
+      "regra_ouro": "[Mentoria Atena]: O prompt ou as regras operacionais da Íris precisam ser revisados urgentemente. A Íris deve ser instruída a interpretar as conclusões do Asclépio de forma mais granular, especialmente quando há identificação de pendências críticas como a 'Perda de qualidade de segurado'. O status 'SUCESSO' deve ser reservado apenas para cenários onde não há impedimentos significativos. Em casos como este, a Íris deveria reportar um status como 'PENDÊNCIA CRÍTICA', 'REPROVADO' ou 'NECESSITA AÇÃO', detalhando a razão."
+    },
+    {
+      "data": "2026-11-23T20:22:35.505140",
+      "paciente": "MUTIRÃO JODETE AZEVEDO",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A gravidade da pendência encontrada por Asclépio (perda de qualidade de segurado) não foi refletida na comunicação final da Íris, levando a uma conclusão enganosa.",
+      "instrucao_medica": "O prompt ou as regras operacionais da Íris precisam ser revisados urgentemente. A Íris deve ser instruída a interpretar as conclusões do Asclépio de forma mais granular, especialmente quando há identificação de pendências críticas como a 'Perda de qualidade de segurado'. O status 'SUCESSO' deve ser reservado apenas para cenários onde não há impedimentos significativos. Em casos como este, a Íris deveria reportar um status como 'PENDÊNCIA CRÍTICA', 'REPROVADO' ou 'NECESSITA AÇÃO', detalhando a razão.",
+      "regra_ouro": "[Mentoria Atena]: O prompt ou as regras operacionais da Íris precisam ser revisados urgentemente. A Íris deve ser instruída a interpretar as conclusões do Asclépio de forma mais granular, especialmente quando há identificação de pendências críticas como a 'Perda de qualidade de segurado'. O status 'SUCESSO' deve ser reservado apenas para cenários onde não há impedimentos significativos. Em casos como este, a Íris deveria reportar um status como 'PENDÊNCIA CRÍTICA', 'REPROVADO' ou 'NECESSITA AÇÃO', detalhando a razão."
+    },
+    {
+      "data": "2026-11-26T13:52:35.210759",
+      "paciente": "ROGERIO PEREIRA EVANGELISTA",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "Íris reportou 'SUCESSO' geral, o que contradiz a informação crítica de Asclépio sobre a não localização do CNIS. Um 'SUCESSO' não deveria mascarar a ausência de um documento tão relevante, mesmo que não seja impeditivo para o tipo de benefício (BPC/LOAS).",
+      "instrucao_medica": "Asclépio deve ser aprimorado para fornecer um resumo explícito da análise de todos os documentos fornecidos por Hermes, garantindo que sua saída reflita o processamento completo. Íris precisa de uma regra para incorporar alertas e pendências levantadas por Asclépio em seu status final, evitando um 'SUCESSO' genérico que omita informações cruciais. Sugiro um campo 'alertas_pendencias' ou um status mais granular como 'SUCESSO_COM_RESSALVAS'.",
+      "regra_ouro": "[Mentoria Atena]: Asclépio deve ser aprimorado para fornecer um resumo explícito da análise de todos os documentos fornecidos por Hermes, garantindo que sua saída reflita o processamento completo. Íris precisa de uma regra para incorporar alertas e pendências levantadas por Asclépio em seu status final, evitando um 'SUCESSO' genérico que omita informações cruciais. Sugiro um campo 'alertas_pendencias' ou um status mais granular como 'SUCESSO_COM_RESSALVAS'."
+    },
+    {
+      "data": "2026-11-27T13:20:43.329772",
+      "paciente": "HILÉIA MARIA MARTINS",
+      "dado_ou_doc": "Supervisão Inter-Agentes",
+      "erro_anterior": "A Íris reportou 'SUCESSO' no status geral, o que contradiz diretamente a análise crítica do Asclépio sobre a 'Perda de qualidade de segurado'. Este é um alerta grave que não foi refletido na comunicação final.",
+      "instrucao_medica": "É imperativo revisar e aprimorar as regras de triagem e comunicação da Íris. Um achado crítico como a 'Perda de qualidade de segurado' pelo Asclépio jamais deve ser traduzido em um 'status_geral' de 'SUCESSO'. A lógica de decisão da Íris precisa ser ajustada para refletir a gravidade das informações fornecidas pelos agentes anteriores, garantindo que alertas críticos sejam devidamente propagados e não mascarados.",
+      "regra_ouro": "[Mentoria Atena]: É imperativo revisar e aprimorar as regras de triagem e comunicação da Íris. Um achado crítico como a 'Perda de qualidade de segurado' pelo Asclépio jamais deve ser traduzido em um 'status_geral' de 'SUCESSO'. A lógica de decisão da Íris precisa ser ajustada para refletir a gravidade das informações fornecidas pelos agentes anteriores, garantindo que alertas críticos sejam devidamente propagados e não mascarados."
     }
   ]
 }

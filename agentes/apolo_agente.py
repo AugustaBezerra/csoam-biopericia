@@ -1630,11 +1630,12 @@ class ApoloLiveDirector:
         frame_b64: Optional[str] = None,
         audio_texto: Optional[str] = None,
         tempo_live_minutos: int = 0,
-        topico_atual: str = "Geral / Perícia Médica do INSS"
+        topico_atual: str = "Geral / Perícia Médica do INSS",
+        ultimo_gatilho: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Analisa multimodalmente (imagem da Tela 2 + áudio recente) a transmissão ao vivo:
-        - Apolo analisa a oratória, linguagem popular, ritmo e gatilhos de engajamento.
+        - Apolo analisa a oratória, linguagem popular, ritmo e gatilhos de engajamento dinâmicos e variados.
         - Identifica a melhor dúvida médica no chat na tela.
         - Asclépio é acionado para gerar a conduta médico-pericial perfeita para o Dr. responder.
         """
@@ -1666,7 +1667,16 @@ SEU PAPEL:
 3. Avaliar a fala do Dr. Cleverson:
    - Identificar 'juridiquês' ou termos médicos difíceis e fornecer a tradução popular imediata (ex: 'espondiloartrose' -> 'desgaste na coluna').
    - Avaliar o ritmo e tempo de live ({tempo_live_minutos} minutos).
-   - Sugerir um gancho explosivo ou CTA para engajamento (aviãozinho, curtir, comentar).
+   - REGRAS MANDATÓRIAS DO GATILHO DE ENGAJAMENTO (gatilho_engajamento):
+     * É TERMINANTEMENTE PROIBIDO REPETIR O GATILHO ANTERIOR!
+     * Último gatilho sugerido: "{ultimo_gatilho or 'Nenhum ainda'}".
+     * Gere uma chamada de ação (CTA) COMPLETAMENTE NOVA, curta e prática para o Dr. falar, alternando criativamente entre:
+       a) Enquete rápida numérica: "Quem aqui teve alta indevida digite 1, quem aguarda perícia digite 2 no chat";
+       b) Termômetro de indignação: "Digite EU quem já foi atendido por perito do INSS que nem olhou nos seus olhos";
+       c) Localização/comunidade: "Comente aqui sua cidade e estado para eu ver de onde vocês estão acompanhando";
+       d) Chuva de corações/likes: "Metam o dedo no coração na tela para o algoritmo entregar essa dica para mais pessoas com dor";
+       e) Aviãozinho cirúrgico: "Compartilhe essa live no aviãozinho com aquela pessoa da família que está sem receber o benefício";
+       f) Pergunta de caso real: "Mande aqui nos comentários qual é a sua profissão e qual foi o motivo do afastamento".
    - Indicar o próximo bloco de conteúdo.
 
 Se encontrar uma dúvida médica clara de seguidor no chat ou no áudio, extraia o nome do seguidor e a pergunta exata.
@@ -1674,6 +1684,7 @@ Se encontrar uma dúvida médica clara de seguidor no chat ou no áudio, extraia
         texto_usuario = f"""
 TEMPO DECORRIDO DA LIVE: {tempo_live_minutos} minutos
 TÓPICO ATUAL: {topico_atual}
+ÚLTIMO GATILHO SUGERIDO (NÃO REPETIR): "{ultimo_gatilho or 'Nenhum'}"
 FALA/ÁUDIO RECENTE CAPTURADO:
 "{audio_texto or 'Áudio em transmissão contínua...'}"
 
@@ -1694,7 +1705,7 @@ Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apo
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
                         response_schema=FeedbackLiveGeral,
-                        temperature=0.3
+                        temperature=0.6
                     )
                 )
                 dados_brutos = json.loads(res.text)
@@ -1709,10 +1720,25 @@ Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apo
                 time.sleep(0.5)
 
         if not dados_apolo:
+            FALLBACK_GATILHOS = [
+                "Peça aos seguidores para digitarem no chat de qual cidade e estado estão assistindo!",
+                "Pergunte no microfone: 'Digite 1 se o INSS já negou seu benefício ou 2 se está com medo da perícia'.",
+                "Mande o Dr. pedir: 'Toquem bastante no coração na tela para o Instagram avisar mais segurados!'",
+                "Peça para quem já foi mal atendido por perito do INSS comentar 'EU' agora no chat.",
+                "Indique ao Dr. pedir para mandarem a live no aviãozinho para quem está com perícia agendada.",
+                "Peça para os seguidores mandarem a pergunta no balãozinho com '?' para não se perder.",
+                "Convide o pessoal a digitar nos comentários há quantos meses estão sem receber do INSS.",
+                "Desafie o chat: 'Quem aqui tem laudo com CID mas o perito não aceitou? Coloca nos comentários!'",
+            ]
+            idx_g = (tempo_live_minutos * 3 + int(time.time() // 12)) % len(FALLBACK_GATILHOS)
+            gat_sel = FALLBACK_GATILHOS[idx_g]
+            if gat_sel == ultimo_gatilho:
+                gat_sel = FALLBACK_GATILHOS[(idx_g + 1) % len(FALLBACK_GATILHOS)]
+
             dados_apolo = {
-                "status_ritmo": f"Transmissão ao vivo em andamento ({tempo_live_minutos} min). Ritmo estável.",
+                "status_ritmo": f"Transmissão ao vivo em andamento ({tempo_live_minutos} min). Ritmo firme.",
                 "alerta_clareza": None,
-                "gatilho_engajamento": "Peça aos seguidores para mandarem a live no aviãozinho para quem precisa de ajuda no INSS!",
+                "gatilho_engajamento": gat_sel,
                 "proximo_bloco": "Aprofundar nos erros comuns de laudos médicos que reprovam no INSS."
             }
 

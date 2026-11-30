@@ -555,6 +555,7 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
             audio_texto = None
             tempo_minutos = 0
             topico_atual = "Geral / Perícia Médica"
+            ultimo_gatilho = None
             if post_body:
                 try:
                     payload = json.loads(post_body.decode('utf-8'))
@@ -562,6 +563,7 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                     audio_texto = payload.get("audio_texto")
                     tempo_minutos = int(payload.get("tempo_minutos", 0))
                     topico_atual = payload.get("topico_atual", topico_atual)
+                    ultimo_gatilho = payload.get("ultimo_gatilho")
                 except Exception as pe:
                     print(f"⚠️ [Apolo Live Gateway] Erro ao decodificar JSON: {pe}")
 
@@ -572,7 +574,8 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                     frame_b64=frame_b64,
                     audio_texto=audio_texto,
                     tempo_live_minutos=tempo_minutos,
-                    topico_atual=topico_atual
+                    topico_atual=topico_atual,
+                    ultimo_gatilho=ultimo_gatilho
                 )
                 self._responder_json(200, res)
             except Exception as e:
