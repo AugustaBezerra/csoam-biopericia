@@ -1606,8 +1606,8 @@ class CardApoloLive(BaseModel):
 
 
 class CardAsclepioLive(BaseModel):
-    seguidor: str = Field(description="Nome ou @ do seguidor identificado no chat da live")
-    pergunta_chat: str = Field(description="Dúvida real identificada visualmente no chat ou no áudio")
+    seguidor: str = Field(description="Nome ou @ real do seguidor visto literalmente no chat. NUNCA invente nomes fictícios!")
+    pergunta_chat: str = Field(description="Texto exato da pergunta real visível no chat da tela. NUNCA invente perguntas fictícias!")
     doenca_identificada: str = Field(description="Patologia, CID ou condição médica envolvida")
     orientacao_dr_cleverson: str = Field(description="Orientação médico-pericial direta para o Dr. Cleverson falar no microfone em 2 a 3 frases afiadas")
     exames_laudos_chave: str = Field(description="Os exames e relatórios indispensáveis que o perito do INSS exige para esse caso")
@@ -1663,7 +1663,11 @@ Você atua ao lado de Karine (produtora) na cabine de comando da Live.
 
 SEU PAPEL:
 1. Analisar a imagem da Tela 2 (que contém o vídeo da live do Dr. Cleverson e a área de comentários/chat dos seguidores) e o que está sendo falado.
-2. Ler os comentários do chat visíveis na tela. Ignore 'olá', 'boa noite' ou saudações. Identifique a dúvida mais relevante de um seguidor real sobre perícia médica, INSS, BPC, benefícios ou doenças.
+2. REGRA MANDATÓRIA ANTI-ALUCINAÇÃO DO CHAT (asclepio):
+   * É TERMINANTEMENTE PROIBIDO inventar seguidores, nomes ou dúvidas fictícias (ex: 'Maria_Saude', 'Pedro123', 'Seguidor_X')!
+   * Se você NÃO encontrar nenhuma dúvida médica real escrita nos comentários da tela, você DEVE OBRIGATORIAMENTE retornar "asclepio": null.
+   * Comentários como 'boa noite', 'olá', 'doutor top', corações, palmas ou tela sem comentários NÃO são perguntas médicas. Nesses casos, retorne "asclepio": null.
+   * O Asclépio SÓ deve ser acionado se você ler com certeza na imagem da tela uma dúvida enviada por uma pessoa real sobre doença, benefício ou perícia do INSS.
 3. Avaliar a fala do Dr. Cleverson:
    - Identificar 'juridiquês' ou termos médicos difíceis e fornecer a tradução popular imediata (ex: 'espondiloartrose' -> 'desgaste na coluna').
    - Avaliar o ritmo e tempo de live ({tempo_live_minutos} minutos).
@@ -1678,8 +1682,6 @@ SEU PAPEL:
        e) Aviãozinho cirúrgico: "Compartilhe essa live no aviãozinho com aquela pessoa da família que está sem receber o benefício";
        f) Pergunta de caso real: "Mande aqui nos comentários qual é a sua profissão e qual foi o motivo do afastamento".
    - Indicar o próximo bloco de conteúdo.
-
-Se encontrar uma dúvida médica clara de seguidor no chat ou no áudio, extraia o nome do seguidor e a pergunta exata.
 """
         texto_usuario = f"""
 TEMPO DECORRIDO DA LIVE: {tempo_live_minutos} minutos
@@ -1688,7 +1690,7 @@ TÓPICO ATUAL: {topico_atual}
 FALA/ÁUDIO RECENTE CAPTURADO:
 "{audio_texto or 'Áudio em transmissão contínua...'}"
 
-Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apolo e a melhor pergunta do chat.
+Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apolo e a pergunta REAL do chat (ou null se não houver pergunta real).
 """
         partes_conteudo.append(prompt_sistema)
         partes_conteudo.append(texto_usuario)
@@ -1713,7 +1715,7 @@ Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apo
                 asclepio_data = dados_brutos.get("asclepio")
                 if asclepio_data and asclepio_data.get("pergunta_chat"):
                     pergunta_chat_detectada = asclepio_data.get("pergunta_chat")
-                    nome_seguidor_detectado = asclepio_data.get("seguidor", "Seguidor da Live")
+                    nome_seguidor_detectado = asclepio_data.get("seguidor")
                 break
             except Exception as e:
                 print(f"⚠️ [Apolo Live] Erro com {modelo}: {e}")
@@ -1742,10 +1744,10 @@ Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apo
                 "proximo_bloco": "Aprofundar nos erros comuns de laudos médicos que reprovam no INSS."
             }
 
-        # Aciona Asclépio para consultoria clínica se houver pergunta ou tópico médico
+        # Aciona Asclépio para consultoria clínica APENAS se houver pergunta real detectada no chat
         card_asclepio = None
-        duvida_para_asclepio = pergunta_chat_detectada or (audio_texto if len(audio_texto or "") > 15 else None)
-        if duvida_para_asclepio:
+        duvida_para_asclepio = pergunta_chat_detectada
+        if duvida_para_asclepio and len(duvida_para_asclepio.strip()) > 5:
             try:
                 from asclepio_agente import consultar_asclepio_para_live
                 res_asclepio = consultar_asclepio_para_live(duvida_para_asclepio, contexto_doenca=topico_atual)
