@@ -564,6 +564,7 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                     tempo_minutos = int(payload.get("tempo_minutos", 0))
                     topico_atual = payload.get("topico_atual", topico_atual)
                     ultimo_gatilho = payload.get("ultimo_gatilho")
+                    print(f"👁️ [Apolo Live Gateway] Frame: {len(frame_b64) if frame_b64 else 0} bytes | Tópico: '{topico_atual}' | Áudio: '{audio_texto[:60] if audio_texto else 'sem áudio'}'")
                 except Exception as pe:
                     print(f"⚠️ [Apolo Live Gateway] Erro ao decodificar JSON: {pe}")
 
