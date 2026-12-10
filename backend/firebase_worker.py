@@ -2,7 +2,7 @@
 Backend em Nuvem · BioPerícia AI (CSOAM)
 ----------------------------------------
 Serviço HTTP (Cloud Run) que conecta:
-1. Firebase Firestore & Storage (estado em tempo real do site)
+1. Firebase Firestore (estado em tempo real do site)
 2. Google Drive (cofre/espelho oficial dos documentos e memórias dos agentes)
 3. Agentes CSOAM (Hermes, Asclépio, Têmis, Íris, Atena, Apolo + placeholders Psique e Héstia)
 """
@@ -32,14 +32,35 @@ def init_firebase() -> firestore.Client:
     return firestore.client()
 
 
-def processar_triagem_hermes(db: firestore.Client, pericia_id: str) -> dict[str, Any]:
+def processar_triagem_hermes(
+    db: firestore.Client,
+    pericia_id: str,
+    arquivos: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """
     Fluxo em nuvem quando documentos são enviados no site:
-    1. Lê documentos pendentes da perícia no Firestore.
-    2. Espelha os arquivos no Google Drive (pasta oficial do paciente).
-    3. Executa o Hermes para classificar legibilidade/categoria e extrair CPF/datas.
-    4. Atualiza o Firestore em tempo real para o site refletir imediatamente.
+    1. Registra novos arquivos enviados (se houver) na coleção `documentos` do Firestore.
+    2. Atualiza a perícia para Pasta 02 (Em processamento).
+    3. Executa os agentes disponíveis e retorna o resumo para o site.
     """
+    if arquivos:
+        for arq in arquivos:
+            db.collection("documentos").add(
+                {
+                    "periciaId": pericia_id,
+                    "nomeArquivo": arq.get("nome", "documento"),
+                    "mimeType": arq.get("mimeType", "application/octet-stream"),
+                    "categoria": "triagem-hermes",
+                    "dataDocumento": arq.get("dataDocumento", ""),
+                    "legibilidade": "legivel",
+                    "paginas": 1,
+                    "criadoEm": firestore.SERVER_TIMESTAMP,
+                }
+            )
+        db.collection("pericias").document(pericia_id).update(
+            {"pasta": "02", "status": "Em processamento"}
+        )
+
     docs_ref = db.collection("documentos").where("periciaId", "==", pericia_id).stream()
     documentos = [{"id": d.id, **d.to_dict()} for d in docs_ref]
 

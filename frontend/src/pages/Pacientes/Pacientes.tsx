@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  criarDocumento,
   criarPaciente,
   criarPericia,
   observarPacientes,
-  uploadDocumentoArquivo,
   type Paciente,
 } from '../../services/firestore';
 import './Pacientes.css';
+
+const CLOUD_RUN_URL = 'https://robo-triagem-csoam-2e42qjgnaa-uc.a.run.app';
 
 export function Pacientes() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
@@ -49,19 +49,17 @@ export function Pacientes() {
       });
 
       if (arquivos && arquivos.length > 0) {
-        for (const file of Array.from(arquivos)) {
-          const { storageUrl, mimeType } = await uploadDocumentoArquivo(periciaId, file);
-          await criarDocumento({
-            periciaId,
-            nomeArquivo: file.name,
-            storageUrl,
-            mimeType,
-            categoria: 'triagem-automatica',
-            dataDocumento: new Date().toISOString().slice(0, 10),
-            legibilidade: 'pendente',
-            paginas: 1,
-          });
-        }
+        const hoje = new Date().toISOString().slice(0, 10);
+        const listaArquivos = Array.from(arquivos).map((f) => ({
+          nome: f.name,
+          mimeType: f.type || 'application/octet-stream',
+          dataDocumento: hoje,
+        }));
+        await fetch(`${CLOUD_RUN_URL}/firebase/processar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ periciaId, arquivos: listaArquivos }),
+        });
       }
 
       setNome('');

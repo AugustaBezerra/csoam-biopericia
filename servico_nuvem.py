@@ -391,13 +391,14 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
             try:
                 dados = json.loads(post_body.decode("utf-8") or "{}")
                 pericia_id = dados.get("periciaId", "")
+                arquivos = dados.get("arquivos", [])
                 if not pericia_id:
                     self._responder_json(400, {"erro": "periciaId é obrigatório"})
                     return
                 from backend.firebase_worker import init_firebase, processar_triagem_hermes
 
                 db = init_firebase()
-                resultado = processar_triagem_hermes(db, pericia_id)
+                resultado = processar_triagem_hermes(db, pericia_id, arquivos=arquivos)
                 self._responder_json(200, {"status": "ok", **resultado})
             except Exception as e:
                 self._responder_json(500, {"erro": str(e)})

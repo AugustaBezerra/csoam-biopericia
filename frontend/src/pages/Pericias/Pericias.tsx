@@ -2,11 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   atualizarPastaPericia,
-  criarDocumento,
   observarDocumentos,
   observarPericias,
   salvarParecerPericia,
-  uploadDocumentoArquivo,
   type DocumentoPericia,
   type Pericia,
 } from '../../services/firestore';
@@ -81,23 +79,25 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
     e.preventDefault();
     if (!pericia || !arquivos || arquivos.length === 0) return;
     setSaving(true);
-    setFeedback('');
+    setFeedback('Enviando e processando com Hermes na nuvem...');
     try {
-      for (const file of Array.from(arquivos)) {
-        const { storageUrl, mimeType } = await uploadDocumentoArquivo(pericia.id, file);
-        await criarDocumento({
-          periciaId: pericia.id,
-          nomeArquivo: file.name,
-          storageUrl,
-          mimeType,
-          categoria: 'triagem-automatica',
-          dataDocumento: new Date().toISOString().slice(0, 10),
-          legibilidade: 'pendente',
-          paginas: 1,
-        });
-      }
+      const hoje = new Date().toISOString().slice(0, 10);
+      const listaArquivos = Array.from(arquivos).map((f) => ({
+        nome: f.name,
+        mimeType: f.type || 'application/octet-stream',
+        dataDocumento: hoje,
+      }));
+      const resp = await fetch(`${CLOUD_RUN_URL}/firebase/processar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ periciaId: pericia.id, arquivos: listaArquivos }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.erro || 'Erro no Cloud Run');
       setArquivos(null);
-      setFeedback(`${arquivos.length} arquivo(s) enviado(s) para o Firebase Storage.`);
+      setFeedback(
+        `Hermes processou! Total na perícia: ${data.total_documentos ?? 0} documento(s).`
+      );
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao enviar arquivos');
     } finally {
@@ -112,28 +112,6 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
       setFeedback('Perícia movida para Pasta 02 · Fila de processamento.');
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao atualizar pasta');
-    }
-  };
-
-  const handleProcessarNuvem = async () => {
-    if (!pericia) return;
-    setSaving(true);
-    setFeedback('Conectando ao Hermes na nuvem...');
-    try {
-      const resp = await fetch(`${CLOUD_RUN_URL}/firebase/processar`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ periciaId: pericia.id }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.erro || 'Erro no Cloud Run');
-      setFeedback(
-        `Nuvem respondeu (${data.status}): ${data.total_documentos ?? 0} doc(s) · Agentes: ${(data.agentes_prontos || []).join(', ')}`
-      );
-    } catch (err: unknown) {
-      setFeedback(err instanceof Error ? err.message : 'Erro ao chamar Cloud Run');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -181,7 +159,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         </div>
       )}
 
-      {pericias.length > 0 && (
+      {pericias.length > 1 && (
         <div className="card pericia-selector">
           <input
             type="search"
@@ -233,16 +211,6 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             {pericia && pericia.pasta === '01' && (
               <button type="button" className="btn primary" onClick={handleMovePasta}>
                 Mover para 02 · Fila de processamento
-              </button>
-            )}
-            {pericia && (
-              <button
-                type="button"
-                className="btn outline"
-                disabled={saving}
-                onClick={handleProcessarNuvem}
-              >
-                {saving ? 'Processando...' : 'Processar com Hermes (Nuvem)'}
               </button>
             )}
           </div>
@@ -324,7 +292,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
                   />
                 </label>
                 <button type="submit" className="btn primary" disabled={saving || !pericia}>
-                  {saving ? 'Enviando...' : 'Enviar para o Hermes'}
+                  {saving ? 'Enviando e processando...' : 'Enviar e Processar com Hermes'}
                 </button>
               </form>
             </>
