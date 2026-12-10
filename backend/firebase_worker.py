@@ -7,12 +7,16 @@ Serviço HTTP (Cloud Run) que conecta:
 3. Agentes CSOAM (Hermes, Asclépio, Têmis, Íris, Atena, Apolo + placeholders Psique e Héstia)
 """
 
+import base64
+import io
 import json
 import os
+import threading
 from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials, firestore
+from googleapiclient.http import MediaIoBaseUpload
 
 from agentes.psique_agente import executar_psique
 from agentes.hestia_agente import executar_hestia
@@ -32,6 +36,67 @@ def init_firebase() -> firestore.Client:
     return firestore.client()
 
 
+def _subir_para_drive(paciente_nome: str, arquivos: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Envia os arquivos recebidos para 02_FILA_PROCESSAR/{paciente_nome} no Google Drive."""
+    from robo_drive import (
+        autenticar_drive,
+        buscar_subpasta_por_nome,
+        criar_pasta_drive,
+    )
+
+    service = autenticar_drive()
+    id_raiz = os.getenv("DRIVE_PASTA_RAIZ_ID", "").strip()
+    if not id_raiz:
+        return []
+
+    pasta_fila = buscar_subpasta_por_nome(service, "02_FILA_PROCESSAR", id_raiz)
+    if not pasta_fila:
+        pasta_fila = criar_pasta_drive(service, "02_FILA_PROCESSAR", id_raiz)
+
+    nome_pasta = paciente_nome.strip() or "Paciente_Site"
+    pasta_paciente = buscar_subpasta_por_nome(service, nome_pasta, pasta_fila["id"])
+    if not pasta_paciente:
+        pasta_paciente = criar_pasta_drive(service, nome_pasta, pasta_fila["id"])
+
+    resultados = []
+    for arq in arquivos:
+        b64 = arq.get("conteudoBase64", "")
+        if not b64:
+            continue
+        raw = base64.b64decode(b64)
+        media = MediaIoBaseUpload(
+            io.BytesIO(raw),
+            mimetype=arq.get("mimeType", "application/octet-stream"),
+            resumable=False,
+        )
+        created = (
+            service.files()
+            .create(
+                body={"name": arq.get("nome", "documento"), "parents": [pasta_paciente["id"]]},
+                media_body=media,
+                fields="id, name, webViewLink",
+            )
+            .execute()
+        )
+        resultados.append(
+            {
+                "nome": created.get("name", arq.get("nome", "")),
+                "driveId": created.get("id", ""),
+                "webViewLink": created.get("webViewLink", ""),
+            }
+        )
+    return resultados
+
+
+def _disparar_robo_drive_bg():
+    try:
+        from robo_drive import processar_pasta_fila
+
+        processar_pasta_fila()
+    except Exception:
+        pass
+
+
 def processar_triagem_hermes(
     db: firestore.Client,
     pericia_id: str,
@@ -39,16 +104,27 @@ def processar_triagem_hermes(
 ) -> dict[str, Any]:
     """
     Fluxo em nuvem quando documentos são enviados no site:
-    1. Registra novos arquivos enviados (se houver) na coleção `documentos` do Firestore.
-    2. Atualiza a perícia para Pasta 02 (Em processamento).
-    3. Executa os agentes disponíveis e retorna o resumo para o site.
+    1. Envia os bytes reais para 02_FILA_PROCESSAR/{paciente} no Google Drive.
+    2. Registra os documentos no Firestore com o link do Drive.
+    3. Atualiza a perícia para Pasta 02 e grava o resumo na aba Relatórios.
+    4. Dispara o robo_drive em segundo plano para gerar os 5 PDFs organizados.
     """
+    pericia_snap = db.collection("pericias").document(pericia_id).get()
+    pericia_data = pericia_snap.to_dict() or {}
+    paciente_nome = pericia_data.get("pacienteNome", "Paciente_Site")
+
     if arquivos:
+        drive_files = _subir_para_drive(paciente_nome, arquivos)
+        drive_map = {d["nome"]: d for d in drive_files}
+
         for arq in arquivos:
+            nome = arq.get("nome", "documento")
+            info_drive = drive_map.get(nome, {})
             db.collection("documentos").add(
                 {
                     "periciaId": pericia_id,
-                    "nomeArquivo": arq.get("nome", "documento"),
+                    "nomeArquivo": nome,
+                    "storageUrl": info_drive.get("webViewLink", ""),
                     "mimeType": arq.get("mimeType", "application/octet-stream"),
                     "categoria": "triagem-hermes",
                     "dataDocumento": arq.get("dataDocumento", ""),
@@ -57,9 +133,20 @@ def processar_triagem_hermes(
                     "criadoEm": firestore.SERVER_TIMESTAMP,
                 }
             )
-        db.collection("pericias").document(pericia_id).update(
-            {"pasta": "02", "status": "Em processamento"}
+
+        relatorio_texto = (
+            f"Paciente: {paciente_nome}\n"
+            f"Status: Enviado para 02_FILA_PROCESSAR no Google Drive ({len(arquivos)} arquivo(s)).\n"
+            f"O robô Hermes está organizando os 5 PDFs e o relatório completo em 03_PACIENTES_ORGANIZADOS."
         )
+        db.collection("pericias").document(pericia_id).update(
+            {
+                "pasta": "02",
+                "status": "Em processamento",
+                "pareceres.Relatórios": relatorio_texto,
+            }
+        )
+        threading.Thread(target=_disparar_robo_drive_bg, daemon=True).start()
 
     docs_ref = db.collection("documentos").where("periciaId", "==", pericia_id).stream()
     documentos = [{"id": d.id, **d.to_dict()} for d in docs_ref]

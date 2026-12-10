@@ -9,6 +9,7 @@ import {
   type Pericia,
 } from '../../services/firestore';
 import { canEditParecer, getAllowedTabs, type AgentTab } from '../../utils/rbac';
+import { fileToBase64 } from '../../utils/file';
 import './Pericias.css';
 
 interface PericiasProps {
@@ -82,11 +83,14 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
     setFeedback('Enviando e processando com Hermes na nuvem...');
     try {
       const hoje = new Date().toISOString().slice(0, 10);
-      const listaArquivos = Array.from(arquivos).map((f) => ({
-        nome: f.name,
-        mimeType: f.type || 'application/octet-stream',
-        dataDocumento: hoje,
-      }));
+      const listaArquivos = await Promise.all(
+        Array.from(arquivos).map(async (f) => ({
+          nome: f.name,
+          mimeType: f.type || 'application/octet-stream',
+          dataDocumento: hoje,
+          conteudoBase64: await fileToBase64(f),
+        }))
+      );
       const resp = await fetch(`${CLOUD_RUN_URL}/firebase/processar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
