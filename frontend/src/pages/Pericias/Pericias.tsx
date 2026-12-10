@@ -17,6 +17,8 @@ interface PericiasProps {
   selectedPericiaId?: string;
 }
 
+const CLOUD_RUN_URL = 'https://robo-triagem-csoam-2e42qjgnaa-uc.a.run.app';
+
 export function Pericias({ selectedPericiaId }: PericiasProps) {
   const { role } = useAuth();
   const allowedTabs = getAllowedTabs(role);
@@ -110,6 +112,28 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
       setFeedback('Perícia movida para Pasta 02 · Fila de processamento.');
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao atualizar pasta');
+    }
+  };
+
+  const handleProcessarNuvem = async () => {
+    if (!pericia) return;
+    setSaving(true);
+    setFeedback('Conectando ao Hermes na nuvem...');
+    try {
+      const resp = await fetch(`${CLOUD_RUN_URL}/firebase/processar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ periciaId: pericia.id }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.erro || 'Erro no Cloud Run');
+      setFeedback(
+        `Nuvem respondeu (${data.status}): ${data.total_documentos ?? 0} doc(s) · Agentes: ${(data.agentes_prontos || []).join(', ')}`
+      );
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Erro ao chamar Cloud Run');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -209,6 +233,16 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             {pericia && pericia.pasta === '01' && (
               <button type="button" className="btn primary" onClick={handleMovePasta}>
                 Mover para 02 · Fila de processamento
+              </button>
+            )}
+            {pericia && (
+              <button
+                type="button"
+                className="btn outline"
+                disabled={saving}
+                onClick={handleProcessarNuvem}
+              >
+                {saving ? 'Processando...' : 'Processar com Hermes (Nuvem)'}
               </button>
             )}
           </div>
