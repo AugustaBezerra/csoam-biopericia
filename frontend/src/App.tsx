@@ -60,7 +60,7 @@ function AppContent() {
     <Layout activePage={activePage} onNavigate={handleNavigate}>
       {activePage === 'home' && <Home onNavigate={handleNavigate} />}
       {activePage === 'pacientes' && <Pacientes />}
-      {activePage === 'triagem' && <Triagem />}
+      {activePage === 'triagem' && <Triagem onNavigate={handleNavigate} />}
       {activePage === 'pericias' && <Pericias selectedPericiaId={selectedPericiaId} />}
       {activePage === 'menu' && <Menu />}
     </Layout>

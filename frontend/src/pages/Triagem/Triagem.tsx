@@ -1,8 +1,43 @@
 import { useEffect, useState } from 'react';
-import { observarPericias, type Pericia } from '../../services/firestore';
+import {
+  atualizarPastaPericia,
+  observarPericias,
+  type Pericia,
+} from '../../services/firestore';
+import type { PageId } from '../Home/Home';
 import './Triagem.css';
 
-export function Triagem() {
+interface TriagemProps {
+  onNavigate: (page: PageId, periciaId?: string) => void;
+}
+
+const PASTAS: {
+  id: Pericia['pasta'];
+  titulo: string;
+  subtitulo: string;
+  pillClass: string;
+}[] = [
+  {
+    id: '01',
+    titulo: 'Pasta 01 · Em preparação',
+    subtitulo: 'Casos aguardando conferência de legibilidade',
+    pillClass: 'amber',
+  },
+  {
+    id: '02',
+    titulo: 'Pasta 02 · Fila de processamento',
+    subtitulo: 'Prontos para análise dos agentes especializados',
+    pillClass: 'lime',
+  },
+  {
+    id: '03',
+    titulo: 'Pasta 03 · Concluídas',
+    subtitulo: 'Pareceres e relatórios finalizados',
+    pillClass: 'muted',
+  },
+];
+
+export function Triagem({ onNavigate }: TriagemProps) {
   const [pericias, setPericias] = useState<Pericia[]>([]);
 
   useEffect(() => {
@@ -10,9 +45,15 @@ export function Triagem() {
     return unsub;
   }, []);
 
-  const pasta01 = pericias.filter((p) => p.pasta === '01').length;
-  const pasta02 = pericias.filter((p) => p.pasta === '02').length;
-  const pasta03 = pericias.filter((p) => p.pasta === '03').length;
+  const moverPasta = async (p: Pericia, novaPasta: Pericia['pasta']) => {
+    const novoStatus: Pericia['status'] =
+      novaPasta === '01'
+        ? 'Em aberto'
+        : novaPasta === '02'
+        ? 'Em processamento'
+        : 'Concluída';
+    await atualizarPastaPericia(p.id, novaPasta, novoStatus);
+  };
 
   return (
     <div className="triagem-page">
@@ -21,30 +62,63 @@ export function Triagem() {
         <p>Fluxo em tempo real de recebimento e processamento pelo Hermes</p>
       </div>
 
-      <h3 className="section-title">Etapas da triagem</h3>
-      <div className="card triagem-step">
-        <div>
-          <strong>Pasta 01 · Em preparação</strong>
-          <small>Casos aguardando conferência de legibilidade</small>
-        </div>
-        <span className="pill amber">{pasta01} casos</span>
-      </div>
+      {PASTAS.map((pasta) => {
+        const lista = pericias.filter((p) => p.pasta === pasta.id);
+        return (
+          <div key={pasta.id} className="triagem-group">
+            <div className="card triagem-step">
+              <div>
+                <strong>{pasta.titulo}</strong>
+                <small>{pasta.subtitulo}</small>
+              </div>
+              <span className={`pill ${pasta.pillClass}`}>{lista.length} casos</span>
+            </div>
 
-      <div className="card triagem-step">
-        <div>
-          <strong>Pasta 02 · Fila de processamento</strong>
-          <small>Prontos para análise dos agentes especializados</small>
-        </div>
-        <span className="pill lime">{pasta02} casos</span>
-      </div>
-
-      <div className="card triagem-step">
-        <div>
-          <strong>Pasta 03 · Concluídas</strong>
-          <small>Pareceres e relatórios finalizados</small>
-        </div>
-        <span className="pill muted">{pasta03} casos</span>
-      </div>
+            {lista.map((p) => (
+              <div key={p.id} className="card triagem-case">
+                <div
+                  className="triagem-case-info"
+                  onClick={() => onNavigate('pericias', p.id)}
+                >
+                  <strong>{p.pacienteNome}</strong>
+                  <small>
+                    {p.codigo} · {p.beneficio}
+                  </small>
+                </div>
+                <div className="triagem-case-actions">
+                  {pasta.id !== '01' && (
+                    <button
+                      type="button"
+                      className="triagem-move-btn"
+                      onClick={() => moverPasta(p, '01')}
+                    >
+                      Voltar p/ 01
+                    </button>
+                  )}
+                  {pasta.id !== '02' && (
+                    <button
+                      type="button"
+                      className="triagem-move-btn"
+                      onClick={() => moverPasta(p, '02')}
+                    >
+                      Mover p/ 02
+                    </button>
+                  )}
+                  {pasta.id !== '03' && (
+                    <button
+                      type="button"
+                      className="triagem-move-btn"
+                      onClick={() => moverPasta(p, '03')}
+                    >
+                      Concluir (03)
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 }

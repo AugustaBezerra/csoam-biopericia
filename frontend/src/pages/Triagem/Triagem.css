@@ -1,11 +1,55 @@
+.triagem-group {
+  margin-bottom: 14px;
+}
+
 .triagem-step {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 8px;
 }
 
 .triagem-step strong {
   display: block;
   font-size: 14px;
+}
+
+.triagem-case {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: 12px;
+  padding: 12px 14px;
+}
+
+.triagem-case-info {
+  flex: 1;
+  min-width: 160px;
+  cursor: pointer;
+}
+
+.triagem-case-info strong {
+  display: block;
+  font-size: 14px;
+  color: var(--forest);
+}
+
+.triagem-case-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.triagem-move-btn {
+  border: 1px solid #006C6045;
+  background: var(--paper);
+  color: var(--forest);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
