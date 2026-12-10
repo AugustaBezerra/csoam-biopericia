@@ -1,0 +1,62 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isApproved() {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.status == 'aprovado';
+    }
+
+    function isDev() {
+      return isApproved()
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.perfil == 'Desenvolvedor';
+    }
+
+    // =========================================================================
+    // Collections
+    // =========================================================================
+
+    match /usuarios/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isDev());
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.status == 'pendente';
+      allow update: if isDev();
+      allow delete: if false;
+    }
+
+    match /auditoria/{docId} {
+      allow read, create: if isDev();
+      allow update, delete: if false;
+    }
+
+    match /pacientes/{docId} {
+      allow read, write: if isApproved();
+    }
+
+    match /pericias/{docId} {
+      allow read, write: if isApproved();
+    }
+
+    match /documentos/{docId} {
+      allow read, write: if isApproved();
+    }
+
+    // =========================================================================
+    // Default Deny
+    // =========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

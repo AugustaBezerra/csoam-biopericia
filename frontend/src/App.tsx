@@ -10,7 +10,6 @@ import { Menu } from './pages/Menu/Menu';
 
 function AppContent() {
   const { user, userProfile, loading, logout } = useAuth();
-  const [demoMode, setDemoMode] = useState(false);
   const [activePage, setActivePage] = useState<PageId>('home');
   const [selectedPericiaId, setSelectedPericiaId] = useState<string | undefined>(undefined);
 
@@ -27,8 +26,8 @@ function AppContent() {
     );
   }
 
-  if (!user && !demoMode) {
-    return <Login onDemoEnter={() => setDemoMode(true)} />;
+  if (!user) {
+    return <Login />;
   }
 
   if (user && userProfile && userProfile.status !== 'aprovado') {
@@ -63,7 +62,7 @@ function AppContent() {
       {activePage === 'pacientes' && <Pacientes />}
       {activePage === 'triagem' && <Triagem />}
       {activePage === 'pericias' && <Pericias selectedPericiaId={selectedPericiaId} />}
-      {activePage === 'menu' && <Menu onExitDemo={() => setDemoMode(false)} />}
+      {activePage === 'menu' && <Menu />}
     </Layout>
   );
 }

@@ -15,8 +15,8 @@ interface HomeProps {
 }
 
 export function Home({ onNavigate }: HomeProps) {
-  const { user, role } = useAuth();
-  const displayName = user?.email ? user.email.split('@')[0] : 'Domy';
+  const { user, userProfile, role } = useAuth();
+  const displayName = userProfile?.nome || (user?.email ? user.email.split('@')[0] : 'Usuário');
 
   const [totalPacientes, setTotalPacientes] = useState<number | null>(null);
   const [periciasAbertas, setPericiasAbertas] = useState<Pericia[]>([]);

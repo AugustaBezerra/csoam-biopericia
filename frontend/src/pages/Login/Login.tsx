@@ -2,11 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import './Login.css';
 
-interface LoginProps {
-  onDemoEnter?: () => void;
-}
-
-export function Login({ onDemoEnter }: LoginProps) {
+export function Login() {
   const { login, register } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -80,12 +76,6 @@ export function Login({ onDemoEnter }: LoginProps) {
         >
           {isRegister ? 'Já tenho conta · Entrar' : 'Cadastrar novo usuário'}
         </button>
-
-        {onDemoEnter && (
-          <button type="button" className="btn outline login-demo-btn" onClick={onDemoEnter}>
-            Entrar em modo demonstração
-          </button>
-        )}
 
         <small className="login-footer">
           Conectado ao projeto Firebase <strong>csoam-7381f</strong>.
