@@ -9,7 +9,7 @@ import { Pericias } from './pages/Pericias/Pericias';
 import { Menu } from './pages/Menu/Menu';
 
 function AppContent() {
-  const { user, loading } = useAuth();
+  const { user, userProfile, loading, logout } = useAuth();
   const [demoMode, setDemoMode] = useState(false);
   const [activePage, setActivePage] = useState<PageId>('home');
   const [selectedPericiaId, setSelectedPericiaId] = useState<string | undefined>(undefined);
@@ -29,6 +29,32 @@ function AppContent() {
 
   if (!user && !demoMode) {
     return <Login onDemoEnter={() => setDemoMode(true)} />;
+  }
+
+  if (user && userProfile && userProfile.status !== 'aprovado') {
+    return (
+      <div className="login-wrapper">
+        <div className="card login-card">
+          <img src="./logo-csoa.png" alt="CSOAM" className="login-logo" />
+          <h2 className="login-title">
+            {userProfile.status === 'bloqueado'
+              ? 'Acesso bloqueado'
+              : 'Aguardando liberação'}
+          </h2>
+          <p style={{ fontSize: 14, color: 'var(--muted)' }}>
+            Conta: <strong>{userProfile.email}</strong>
+          </p>
+          <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+            {userProfile.status === 'bloqueado'
+              ? 'Seu acesso foi bloqueado pela equipe de desenvolvimento.'
+              : 'Seu cadastro foi recebido. Um Desenvolvedor (Augusta ou Domy) precisa liberar o seu perfil.'}
+          </p>
+          <button type="button" className="btn outline" onClick={logout}>
+            Sair
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
