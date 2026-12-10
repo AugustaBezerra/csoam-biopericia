@@ -384,6 +384,25 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
         """
         global STATUS_EXECUCAO
 
+        # Rota de integração com o Frontend (Firestore -> Hermes -> Drive)
+        if self.path == "/firebase/processar":
+            content_len = int(self.headers.get("Content-Length", 0))
+            post_body = self.rfile.read(content_len) if content_len > 0 else b"{}"
+            try:
+                dados = json.loads(post_body.decode("utf-8") or "{}")
+                pericia_id = dados.get("periciaId", "")
+                if not pericia_id:
+                    self._responder_json(400, {"erro": "periciaId é obrigatório"})
+                    return
+                from backend.firebase_worker import init_firebase, processar_triagem_hermes
+
+                db = init_firebase()
+                resultado = processar_triagem_hermes(db, pericia_id)
+                self._responder_json(200, {"status": "ok", **resultado})
+            except Exception as e:
+                self._responder_json(500, {"erro": str(e)})
+            return
+
         # Rota de Fechamento Noturno da Atena (disparado às 23h pelo Cloud Scheduler)
         if self.path in ("/atena/fechamento-diario", "/atena/fechamento_diario"):
             thread_atena = threading.Thread(target=worker_atena_background, args=("fechamento_diario",), daemon=True)
