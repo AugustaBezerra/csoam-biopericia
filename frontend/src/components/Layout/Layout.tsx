@@ -21,13 +21,13 @@ export function Layout({ activePage, onNavigate, children }: LayoutProps) {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <img src="/logo-csoa.png" alt="CSOAM" />
+        <img src="./logo-csoa.png" alt="CSOAM" />
         <strong>BioPerícia AI</strong>
       </header>
 
       <nav className="tabbar" aria-label="Navegação principal">
         <div className="brand">
-          <img src="/logo-csoa.png" alt="CSOAM" />
+          <img src="./logo-csoa.png" alt="CSOAM" />
           <span>BioPerícia AI</span>
         </div>
 

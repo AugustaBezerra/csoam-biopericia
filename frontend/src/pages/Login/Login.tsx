@@ -36,7 +36,7 @@ export function Login({ onDemoEnter }: LoginProps) {
     <div className="login-wrapper">
       <p className="login-demo-note">Demonstração. Não insira dados reais de pacientes.</p>
       <div className="card login-card">
-        <img src="/logo-csoa.png" alt="CSOAM" className="login-logo" />
+        <img src="./logo-csoa.png" alt="CSOAM" className="login-logo" />
         <h2 className="login-title">BioPerícia AI</h2>
 
         <form onSubmit={handleSubmit} className="login-form">
