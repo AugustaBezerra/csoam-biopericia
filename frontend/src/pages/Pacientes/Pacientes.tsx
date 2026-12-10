@@ -1,30 +1,65 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  criarPaciente,
+  criarPericia,
+  listarPacientes,
+  type Paciente,
+} from '../../services/firestore';
 import './Pacientes.css';
 
-interface Paciente {
-  id: string;
-  nome: string;
-  cpf: string;
-  beneficio: string;
-}
-
 export function Pacientes() {
-  const [pacientes, setPacientes] = useState<Paciente[]>([
-    { id: '1', nome: 'Maria Exemplo (fictícia)', cpf: '000.000.000-00', beneficio: 'BPC-E87' },
-  ]);
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [nome, setNome] = useState('');
   const [cpf, setCpf] = useState('');
   const [beneficio, setBeneficio] = useState('BPC-E87');
+  const [dii, setDii] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState('');
 
-  const handleAdd = (e: React.FormEvent) => {
+  const loadPacientes = async () => {
+    try {
+      const list = await listarPacientes();
+      setPacientes(list);
+    } catch {
+      // Silencioso se offline
+    }
+  };
+
+  useEffect(() => {
+    loadPacientes();
+  }, []);
+
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nome.trim()) return;
-    setPacientes((prev) => [
-      { id: String(Date.now()), nome: nome.trim(), cpf: cpf.trim() || 'Não informado', beneficio },
-      ...prev,
-    ]);
-    setNome('');
-    setCpf('');
+    setSaving(true);
+    setFeedback('');
+    try {
+      const pacienteId = await criarPaciente({
+        nome: nome.trim(),
+        cpf: cpf.trim() || 'Não informado',
+        beneficio,
+      });
+      await criarPericia({
+        codigo: `PER-${new Date().getFullYear()}-${String(pacientes.length + 1).padStart(3, '0')}`,
+        pacienteId,
+        pacienteNome: nome.trim(),
+        beneficio,
+        dii: dii || new Date().toISOString().slice(0, 10),
+        pasta: '01',
+        status: 'Em aberto',
+        ifbraStatus: 'IFBrA incompleto',
+      });
+      setNome('');
+      setCpf('');
+      setDii('');
+      setFeedback('Paciente e perícia inicial salvos no Firestore.');
+      await loadPacientes();
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Erro ao salvar no Firestore');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -39,7 +74,12 @@ export function Pacientes() {
         <div className="fields">
           <label className="wide">
             Nome completo *
-            <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do paciente" required />
+            <input
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Nome do paciente"
+              required
+            />
           </label>
           <label>
             CPF
@@ -54,9 +94,14 @@ export function Pacientes() {
               <option value="B32">B32 (Aposentadoria por incapacidade)</option>
             </select>
           </label>
+          <label>
+            DII (Data de Início da Incapacidade)
+            <input type="date" value={dii} onChange={(e) => setDii(e.target.value)} />
+          </label>
         </div>
-        <button type="submit" className="btn primary">
-          Cadastrar paciente
+        {feedback && <small style={{ marginTop: 10 }}>{feedback}</small>}
+        <button type="submit" className="btn primary" disabled={saving}>
+          {saving ? 'Salvando...' : 'Cadastrar paciente e abrir perícia'}
         </button>
       </form>
 
@@ -67,7 +112,9 @@ export function Pacientes() {
             <div className="paciente-avatar">{p.nome.slice(0, 2).toUpperCase()}</div>
             <div className="paciente-info">
               <strong>{p.nome}</strong>
-              <small>CPF: {p.cpf} · {p.beneficio}</small>
+              <small>
+                CPF: {p.cpf} · {p.beneficio}
+              </small>
             </div>
           </div>
         ))}

@@ -34,3 +34,21 @@
   gap: 6px;
   margin: 8px 0 12px;
 }
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed #006C6033;
+}
+
+.doc-row:last-child {
+  border-bottom: 0;
+}
+
+.doc-row strong {
+  display: block;
+  font-size: 13px;
+}

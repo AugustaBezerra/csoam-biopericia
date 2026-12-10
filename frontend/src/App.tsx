@@ -12,6 +12,12 @@ function AppContent() {
   const { user, loading } = useAuth();
   const [demoMode, setDemoMode] = useState(false);
   const [activePage, setActivePage] = useState<PageId>('home');
+  const [selectedPericiaId, setSelectedPericiaId] = useState<string | undefined>(undefined);
+
+  const handleNavigate = (page: PageId, periciaId?: string) => {
+    if (periciaId) setSelectedPericiaId(periciaId);
+    setActivePage(page);
+  };
 
   if (loading) {
     return (
@@ -26,11 +32,11 @@ function AppContent() {
   }
 
   return (
-    <Layout activePage={activePage} onNavigate={setActivePage}>
-      {activePage === 'home' && <Home onNavigate={setActivePage} />}
+    <Layout activePage={activePage} onNavigate={handleNavigate}>
+      {activePage === 'home' && <Home onNavigate={handleNavigate} />}
       {activePage === 'pacientes' && <Pacientes />}
       {activePage === 'triagem' && <Triagem />}
-      {activePage === 'pericias' && <Pericias />}
+      {activePage === 'pericias' && <Pericias selectedPericiaId={selectedPericiaId} />}
       {activePage === 'menu' && <Menu onExitDemo={() => setDemoMode(false)} />}
     </Layout>
   );
