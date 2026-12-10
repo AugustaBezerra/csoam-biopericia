@@ -7,6 +7,7 @@ Serviço HTTP (Cloud Run) que conecta:
 3. Agentes CSOAM (Hermes, Asclépio, Têmis, Íris, Atena, Apolo + placeholders Psique e Héstia)
 """
 
+import json
 import os
 from typing import Any
 
@@ -18,10 +19,13 @@ from agentes.hestia_agente import executar_hestia
 
 
 def init_firebase() -> firestore.Client:
-    """Inicializa o Firebase Admin SDK usando credencial de ambiente ou ADC (Cloud Run)."""
+    """Inicializa o Firebase Admin SDK usando credencial de ambiente, JSON ou ADC (Cloud Run)."""
     if not firebase_admin._apps:
+        cred_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
         cred_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
-        if cred_path and os.path.exists(cred_path):
+        if cred_json:
+            firebase_admin.initialize_app(credentials.Certificate(json.loads(cred_json)))
+        elif cred_path and os.path.exists(cred_path):
             firebase_admin.initialize_app(credentials.Certificate(cred_path))
         else:
             firebase_admin.initialize_app()
