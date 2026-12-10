@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  listarDocumentos,
-  listarPacientes,
-  listarPericias,
+  observarDocumentos,
+  observarPacientes,
+  observarPericias,
   type Pericia,
 } from '../../services/firestore';
 import './Home.css';
@@ -18,33 +18,29 @@ export function Home({ onNavigate }: HomeProps) {
   const { user, role } = useAuth();
   const displayName = user?.email ? user.email.split('@')[0] : 'Domy';
 
-  const [totalPacientes, setTotalPacientes] = useState(0);
+  const [totalPacientes, setTotalPacientes] = useState<number | null>(null);
   const [periciasAbertas, setPericiasAbertas] = useState<Pericia[]>([]);
-  const [docsIlegiveis, setDocsIlegiveis] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [docsIlegiveis, setDocsIlegiveis] = useState<number | null>(null);
+  const [erro, setErro] = useState('');
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      try {
-        const [pacs, pericias, docs] = await Promise.all([
-          listarPacientes(),
-          listarPericias(),
-          listarDocumentos(),
-        ]);
-        if (!active) return;
-        setTotalPacientes(pacs.length);
-        setPericiasAbertas(pericias.filter((p) => p.status !== 'Concluída'));
-        setDocsIlegiveis(docs.filter((d) => d.legibilidade === 'ilegivel').length);
-      } catch {
-        // Mantém estado vazio caso Firestore ainda não tenha dados/permissão
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    load();
+    const unsubPac = observarPacientes(
+      (list) => setTotalPacientes(list.length),
+      (err) => setErro(err.message)
+    );
+    const unsubPer = observarPericias(
+      (list) => setPericiasAbertas(list.filter((p) => p.status !== 'Concluída')),
+      (err) => setErro(err.message)
+    );
+    const unsubDoc = observarDocumentos(
+      undefined,
+      (list) => setDocsIlegiveis(list.filter((d) => d.legibilidade === 'ilegivel').length),
+      (err) => setErro(err.message)
+    );
     return () => {
-      active = false;
+      unsubPac();
+      unsubPer();
+      unsubDoc();
     };
   }, []);
 
@@ -55,25 +51,31 @@ export function Home({ onNavigate }: HomeProps) {
         <p>{role} · CSOAM</p>
       </div>
 
+      {erro && (
+        <div className="card" style={{ borderLeft: '4px solid var(--red)' }}>
+          <small style={{ color: 'var(--red)' }}>Erro ao sincronizar Firestore: {erro}</small>
+        </div>
+      )}
+
       <div className="kpis">
         <div className="card kpi">
           <span>Pacientes</span>
-          <b>{loading ? '—' : totalPacientes}</b>
+          <b>{totalPacientes === null ? '—' : totalPacientes}</b>
         </div>
         <div className="card kpi">
           <span>Perícias abertas</span>
-          <b>{loading ? '—' : periciasAbertas.length}</b>
+          <b>{periciasAbertas.length}</b>
         </div>
         <div className="card kpi">
           <span>Documentos ilegíveis</span>
-          <b>{loading ? '—' : docsIlegiveis}</b>
+          <b>{docsIlegiveis === null ? '—' : docsIlegiveis}</b>
         </div>
       </div>
 
       <h3 className="section-title">Começar</h3>
       <div className="home-actions">
         <button type="button" className="card home-action-btn" onClick={() => onNavigate('pacientes')}>
-          1. Cadastrar paciente
+          1. Cadastrar paciente (ou subir lote)
         </button>
         <button type="button" className="card home-action-btn" onClick={() => onNavigate('triagem')}>
           2. Fazer a triagem
@@ -86,11 +88,7 @@ export function Home({ onNavigate }: HomeProps) {
       <h3 className="section-title">Perícias em aberto</h3>
       {periciasAbertas.length === 0 ? (
         <div className="card">
-          <small>
-            {loading
-              ? 'Carregando perícias...'
-              : 'Nenhuma perícia em aberto no Firestore. Cadastre um paciente para iniciar.'}
-          </small>
+          <small>Nenhuma perícia em aberto no momento. Cadastre um paciente para iniciar.</small>
         </div>
       ) : (
         periciasAbertas.map((p) => (

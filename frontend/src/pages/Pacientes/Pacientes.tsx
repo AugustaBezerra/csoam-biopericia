@@ -1,32 +1,29 @@
 import React, { useEffect, useState } from 'react';
 import {
+  criarDocumento,
   criarPaciente,
   criarPericia,
-  listarPacientes,
+  observarPacientes,
+  uploadDocumentoArquivo,
   type Paciente,
 } from '../../services/firestore';
 import './Pacientes.css';
 
 export function Pacientes() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [busca, setBusca] = useState('');
   const [nome, setNome] = useState('');
-  const [cpf, setCpf] = useState('');
   const [beneficio, setBeneficio] = useState('BPC-E87');
-  const [dii, setDii] = useState('');
+  const [arquivos, setArquivos] = useState<FileList | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
 
-  const loadPacientes = async () => {
-    try {
-      const list = await listarPacientes();
-      setPacientes(list);
-    } catch {
-      // Silencioso se offline
-    }
-  };
-
   useEffect(() => {
-    loadPacientes();
+    const unsub = observarPacientes(
+      setPacientes,
+      (err) => setFeedback(`Erro ao carregar pacientes: ${err.message}`)
+    );
+    return unsub;
   }, []);
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -37,24 +34,39 @@ export function Pacientes() {
     try {
       const pacienteId = await criarPaciente({
         nome: nome.trim(),
-        cpf: cpf.trim() || 'Não informado',
+        cpf: 'A extrair pelo Hermes',
         beneficio,
       });
-      await criarPericia({
+      const periciaId = await criarPericia({
         codigo: `PER-${new Date().getFullYear()}-${String(pacientes.length + 1).padStart(3, '0')}`,
         pacienteId,
         pacienteNome: nome.trim(),
         beneficio,
-        dii: dii || new Date().toISOString().slice(0, 10),
+        dii: 'A definir',
         pasta: '01',
         status: 'Em aberto',
         ifbraStatus: 'IFBrA incompleto',
       });
+
+      if (arquivos && arquivos.length > 0) {
+        for (const file of Array.from(arquivos)) {
+          const { storageUrl, mimeType } = await uploadDocumentoArquivo(periciaId, file);
+          await criarDocumento({
+            periciaId,
+            nomeArquivo: file.name,
+            storageUrl,
+            mimeType,
+            categoria: 'triagem-automatica',
+            dataDocumento: new Date().toISOString().slice(0, 10),
+            legibilidade: 'pendente',
+            paginas: 1,
+          });
+        }
+      }
+
       setNome('');
-      setCpf('');
-      setDii('');
-      setFeedback('Paciente e perícia inicial salvos no Firestore.');
-      await loadPacientes();
+      setArquivos(null);
+      setFeedback('Paciente cadastrado e arquivos enviados para triagem do Hermes.');
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao salvar no Firestore');
     } finally {
@@ -62,14 +74,24 @@ export function Pacientes() {
     }
   };
 
+  const filtrados = pacientes.filter((p) => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.nome.toLowerCase().includes(q) ||
+      p.cpf.toLowerCase().includes(q) ||
+      p.beneficio.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="pacientes-page">
       <div className="banner">
         <h2>Pacientes</h2>
-        <p>Cadastro e consulta de pacientes do CSOAM</p>
+        <p>Cadastro rápido: suba os documentos e o Hermes extrai CPF, datas e categorias</p>
       </div>
 
-      <h3 className="section-title">Novo paciente</h3>
+      <h3 className="section-title">Novo atendimento em lote</h3>
       <form className="card" onSubmit={handleAdd}>
         <div className="fields">
           <label className="wide">
@@ -82,10 +104,6 @@ export function Pacientes() {
             />
           </label>
           <label>
-            CPF
-            <input value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" />
-          </label>
-          <label>
             Espécie / Benefício
             <select value={beneficio} onChange={(e) => setBeneficio(e.target.value)}>
               <option value="BPC-E87">BPC-E87 (LOAS pessoa com deficiência)</option>
@@ -94,20 +112,34 @@ export function Pacientes() {
               <option value="B32">B32 (Aposentadoria por incapacidade)</option>
             </select>
           </label>
-          <label>
-            DII (Data de Início da Incapacidade)
-            <input type="date" value={dii} onChange={(e) => setDii(e.target.value)} />
+          <label className="wide">
+            Documentos do paciente (PDFs ou fotos em lote)
+            <input
+              type="file"
+              multiple
+              accept=".pdf,image/*"
+              onChange={(e) => setArquivos(e.target.files)}
+            />
           </label>
         </div>
         {feedback && <small style={{ marginTop: 10 }}>{feedback}</small>}
         <button type="submit" className="btn primary" disabled={saving}>
-          {saving ? 'Salvando...' : 'Cadastrar paciente e abrir perícia'}
+          {saving ? 'Enviando...' : 'Cadastrar paciente e enviar documentos'}
         </button>
       </form>
 
-      <h3 className="section-title">Pacientes cadastrados ({pacientes.length})</h3>
+      <h3 className="section-title">Pacientes cadastrados ({filtrados.length})</h3>
+      <div className="card" style={{ padding: 12 }}>
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar por nome, CPF ou benefício..."
+        />
+      </div>
+
       <div className="pacientes-list">
-        {pacientes.map((p) => (
+        {filtrados.map((p) => (
           <div key={p.id} className="card paciente-item">
             <div className="paciente-avatar">{p.nome.slice(0, 2).toUpperCase()}</div>
             <div className="paciente-info">

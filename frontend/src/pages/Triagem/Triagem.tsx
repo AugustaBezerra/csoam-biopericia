@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { listarPericias, type Pericia } from '../../services/firestore';
+import { observarPericias, type Pericia } from '../../services/firestore';
 import './Triagem.css';
 
 export function Triagem() {
   const [pericias, setPericias] = useState<Pericia[]>([]);
 
   useEffect(() => {
-    listarPericias()
-      .then(setPericias)
-      .catch(() => {});
+    const unsub = observarPericias(setPericias);
+    return unsub;
   }, []);
 
   const pasta01 = pericias.filter((p) => p.pasta === '01').length;
@@ -19,7 +18,7 @@ export function Triagem() {
     <div className="triagem-page">
       <div className="banner">
         <h2>Triagem Documental</h2>
-        <p>Fluxo de recebimento e conferência inicial de documentos</p>
+        <p>Fluxo em tempo real de recebimento e processamento pelo Hermes</p>
       </div>
 
       <h3 className="section-title">Etapas da triagem</h3>

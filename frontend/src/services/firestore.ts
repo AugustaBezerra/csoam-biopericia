@@ -3,13 +3,16 @@ import {
   collection,
   doc,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
   where,
+  type Unsubscribe,
 } from 'firebase/firestore';
-import { db } from './firebase';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { db, storage } from './firebase';
 
 export interface Paciente {
   id: string;
@@ -37,11 +40,65 @@ export interface DocumentoPericia {
   id: string;
   periciaId: string;
   nomeArquivo: string;
+  storageUrl?: string;
+  mimeType?: string;
   categoria: string;
   dataDocumento: string;
-  legibilidade: 'legivel' | 'alerta' | 'ilegivel';
+  legibilidade: 'legivel' | 'alerta' | 'ilegivel' | 'pendente';
   paginas: number;
   criadoEm?: unknown;
+}
+
+export async function uploadDocumentoArquivo(
+  periciaId: string,
+  file: File
+): Promise<{ storageUrl: string; mimeType: string }> {
+  const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const storageRef = ref(storage, `pericias/${periciaId}/${safeName}`);
+  await uploadBytes(storageRef, file);
+  const storageUrl = await getDownloadURL(storageRef);
+  return { storageUrl, mimeType: file.type || 'application/octet-stream' };
+}
+
+export function observarPacientes(
+  onData: (list: Paciente[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'pacientes'), orderBy('criadoEm', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Paciente, 'id'>) }))),
+    (err) => onError?.(err)
+  );
+}
+
+export function observarPericias(
+  onData: (list: Pericia[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'pericias'), orderBy('criadoEm', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Pericia, 'id'>) }))),
+    (err) => onError?.(err)
+  );
+}
+
+export function observarDocumentos(
+  periciaId: string | undefined,
+  onData: (list: DocumentoPericia[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const col = collection(db, 'documentos');
+  const q = periciaId
+    ? query(col, where('periciaId', '==', periciaId))
+    : query(col, orderBy('criadoEm', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) =>
+      onData(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<DocumentoPericia, 'id'>) }))),
+    (err) => onError?.(err)
+  );
 }
 
 export async function listarPacientes(): Promise<Paciente[]> {
@@ -51,11 +108,11 @@ export async function listarPacientes(): Promise<Paciente[]> {
 }
 
 export async function criarPaciente(data: Omit<Paciente, 'id' | 'criadoEm'>): Promise<string> {
-  const ref = await addDoc(collection(db, 'pacientes'), {
+  const refDoc = await addDoc(collection(db, 'pacientes'), {
     ...data,
     criadoEm: serverTimestamp(),
   });
-  return ref.id;
+  return refDoc.id;
 }
 
 export async function listarPericias(): Promise<Pericia[]> {
@@ -65,11 +122,11 @@ export async function listarPericias(): Promise<Pericia[]> {
 }
 
 export async function criarPericia(data: Omit<Pericia, 'id' | 'criadoEm'>): Promise<string> {
-  const ref = await addDoc(collection(db, 'pericias'), {
+  const refDoc = await addDoc(collection(db, 'pericias'), {
     ...data,
     criadoEm: serverTimestamp(),
   });
-  return ref.id;
+  return refDoc.id;
 }
 
 export async function atualizarPastaPericia(
@@ -102,9 +159,9 @@ export async function listarDocumentos(periciaId?: string): Promise<DocumentoPer
 export async function criarDocumento(
   data: Omit<DocumentoPericia, 'id' | 'criadoEm'>
 ): Promise<string> {
-  const ref = await addDoc(collection(db, 'documentos'), {
+  const refDoc = await addDoc(collection(db, 'documentos'), {
     ...data,
     criadoEm: serverTimestamp(),
   });
-  return ref.id;
+  return refDoc.id;
 }

@@ -1,65 +1,73 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   atualizarPastaPericia,
   criarDocumento,
-  listarDocumentos,
-  listarPericias,
+  observarDocumentos,
+  observarPericias,
   salvarParecerPericia,
+  uploadDocumentoArquivo,
   type DocumentoPericia,
   type Pericia,
 } from '../../services/firestore';
+import { canEditParecer, getAllowedTabs, type AgentTab } from '../../utils/rbac';
 import './Pericias.css';
-
-const AGENT_TABS = [
-  'Hermes · Documentos',
-  'Asclépio',
-  'Têmis',
-  'Psique',
-  'Héstia',
-  'IFBrA',
-  'Íris',
-  'Relatórios',
-] as const;
 
 interface PericiasProps {
   selectedPericiaId?: string;
 }
 
 export function Pericias({ selectedPericiaId }: PericiasProps) {
-  const [pericias, setPericias] = useState<Pericia[]>([]);
-  const [pericia, setPericia] = useState<Pericia | null>(null);
-  const [docs, setDocs] = useState<DocumentoPericia[]>([]);
-  const [activeTab, setActiveTab] = useState<string>('Hermes · Documentos');
+  const { role } = useAuth();
+  const allowedTabs = getAllowedTabs(role);
 
-  const [nomeArquivo, setNomeArquivo] = useState('');
-  const [categoria, setCategoria] = useState('');
-  const [dataDoc, setDataDoc] = useState('');
-  const [legibilidade, setLegibilidade] = useState<'legivel' | 'alerta' | 'ilegivel' | ''>('');
-  const [paginas, setPaginas] = useState(1);
+  const [pericias, setPericias] = useState<Pericia[]>([]);
+  const [busca, setBusca] = useState('');
+  const [periciaId, setPericiaId] = useState<string | undefined>(selectedPericiaId);
+  const [docs, setDocs] = useState<DocumentoPericia[]>([]);
+  const [activeTab, setActiveTab] = useState<AgentTab>(allowedTabs[0]);
+  const [previewDoc, setPreviewDoc] = useState<DocumentoPericia | null>(null);
+
+  const [arquivos, setArquivos] = useState<FileList | null>(null);
   const [parecerTexto, setParecerTexto] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const loadData = async () => {
-    try {
-      const list = await listarPericias();
-      setPericias(list);
-      const current =
-        (selectedPericiaId ? list.find((p) => p.id === selectedPericiaId) : null) ??
-        list[0] ??
-        null;
-      setPericia(current);
-      if (current) {
-        const docList = await listarDocumentos(current.id);
-        setDocs(docList);
-      }
-    } catch {
-      // Silencioso se offline
-    }
-  };
+  const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
-    loadData();
+    if (!allowedTabs.includes(activeTab)) {
+      setActiveTab(allowedTabs[0]);
+    }
+  }, [role, allowedTabs, activeTab]);
+
+  useEffect(() => {
+    if (selectedPericiaId) setPericiaId(selectedPericiaId);
   }, [selectedPericiaId]);
+
+  useEffect(() => {
+    const unsub = observarPericias(
+      (list) => {
+        setPericias(list);
+        setPericiaId((prev) => prev ?? list[0]?.id);
+      },
+      (err) => setFeedback(`Erro ao carregar perícias: ${err.message}`)
+    );
+    return unsub;
+  }, []);
+
+  const pericia = pericias.find((p) => p.id === periciaId) ?? pericias[0] ?? null;
+
+  useEffect(() => {
+    if (!pericia) {
+      setDocs([]);
+      return;
+    }
+    const unsub = observarDocumentos(
+      pericia.id,
+      setDocs,
+      (err) => setFeedback(`Erro ao carregar documentos: ${err.message}`)
+    );
+    return unsub;
+  }, [pericia?.id]);
 
   useEffect(() => {
     if (pericia && activeTab !== 'Hermes · Documentos') {
@@ -67,26 +75,29 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
     }
   }, [activeTab, pericia]);
 
-  const handleRegisterDoc = async (e: React.FormEvent) => {
+  const handleBatchUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pericia || !legibilidade) return;
+    if (!pericia || !arquivos || arquivos.length === 0) return;
     setSaving(true);
+    setFeedback('');
     try {
-      await criarDocumento({
-        periciaId: pericia.id,
-        nomeArquivo: nomeArquivo || 'Documento sem nome',
-        categoria: categoria || 'laudo',
-        dataDocumento: dataDoc,
-        legibilidade,
-        paginas,
-      });
-      setNomeArquivo('');
-      setCategoria('');
-      setDataDoc('');
-      setLegibilidade('');
-      setPaginas(1);
-      const docList = await listarDocumentos(pericia.id);
-      setDocs(docList);
+      for (const file of Array.from(arquivos)) {
+        const { storageUrl, mimeType } = await uploadDocumentoArquivo(pericia.id, file);
+        await criarDocumento({
+          periciaId: pericia.id,
+          nomeArquivo: file.name,
+          storageUrl,
+          mimeType,
+          categoria: 'triagem-automatica',
+          dataDocumento: new Date().toISOString().slice(0, 10),
+          legibilidade: 'pendente',
+          paginas: 1,
+        });
+      }
+      setArquivos(null);
+      setFeedback(`${arquivos.length} arquivo(s) enviado(s) para o Firebase Storage.`);
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Erro ao enviar arquivos');
     } finally {
       setSaving(false);
     }
@@ -94,25 +105,40 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
 
   const handleMovePasta = async () => {
     if (!pericia) return;
-    await atualizarPastaPericia(pericia.id, '02', 'Em processamento');
-    await loadData();
+    try {
+      await atualizarPastaPericia(pericia.id, '02', 'Em processamento');
+      setFeedback('Perícia movida para Pasta 02 · Fila de processamento.');
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Erro ao atualizar pasta');
+    }
   };
 
   const handleSaveParecer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pericia) return;
     setSaving(true);
+    setFeedback('');
     try {
       await salvarParecerPericia(pericia.id, activeTab, parecerTexto);
-      await loadData();
+      setFeedback(`Parecer de ${activeTab} salvo no Firestore.`);
+    } catch (err: unknown) {
+      setFeedback(err instanceof Error ? err.message : 'Erro ao salvar parecer');
     } finally {
       setSaving(false);
     }
   };
 
+  const filtradas = pericias.filter((p) => {
+    const q = busca.trim().toLowerCase();
+    if (!q) return true;
+    return p.pacienteNome.toLowerCase().includes(q) || p.codigo.toLowerCase().includes(q);
+  });
+
   const countLegivel = docs.filter((d) => d.legibilidade === 'legivel').length;
   const countAlerta = docs.filter((d) => d.legibilidade === 'alerta').length;
   const countIlegivel = docs.filter((d) => d.legibilidade === 'ilegivel').length;
+  const countPendente = docs.filter((d) => d.legibilidade === 'pendente').length;
+  const editable = canEditParecer(role, activeTab);
 
   return (
     <div className="pericias-page">
@@ -125,32 +151,38 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         </p>
       </div>
 
-      {pericias.length > 1 && (
-        <div className="card">
-          <label>
-            Selecionar perícia
-            <select
-              value={pericia?.id ?? ''}
-              onChange={(e) => {
-                const found = pericias.find((p) => p.id === e.target.value) ?? null;
-                setPericia(found);
-                if (found) {
-                  listarDocumentos(found.id).then(setDocs).catch(() => {});
-                }
-              }}
-            >
-              {pericias.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.codigo} · {p.pacienteNome}
-                </option>
-              ))}
-            </select>
-          </label>
+      {feedback && (
+        <div className="card" style={{ padding: 12 }}>
+          <small>{feedback}</small>
+        </div>
+      )}
+
+      {pericias.length > 0 && (
+        <div className="card pericia-selector">
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Filtrar perícia por nome ou código..."
+          />
+          <select
+            value={pericia?.id ?? ''}
+            onChange={(e) => {
+              setPericiaId(e.target.value);
+              setPreviewDoc(null);
+            }}
+          >
+            {filtradas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.codigo} · {p.pacienteNome}
+              </option>
+            ))}
+          </select>
         </div>
       )}
 
       <div className="chips">
-        {AGENT_TABS.map((tab) => (
+        {allowedTabs.map((tab) => (
           <button
             key={tab}
             type="button"
@@ -172,6 +204,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
               <span className="pill lime">{countLegivel} legíveis</span>
               <span className="pill amber">{countAlerta} em alerta</span>
               <span className="pill red">{countIlegivel} ilegíveis</span>
+              {countPendente > 0 && <span className="pill muted">{countPendente} aguardando Hermes</span>}
             </div>
             {pericia && pericia.pasta === '01' && (
               <button type="button" className="btn primary" onClick={handleMovePasta}>
@@ -192,101 +225,98 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
                         {d.categoria} · {d.dataDocumento} · {d.paginas} pág.
                       </small>
                     </div>
-                    <span
-                      className={`pill ${
-                        d.legibilidade === 'legivel'
-                          ? 'lime'
-                          : d.legibilidade === 'alerta'
-                          ? 'amber'
-                          : 'red'
-                      }`}
-                    >
-                      {d.legibilidade}
-                    </span>
+                    <div className="doc-actions">
+                      <span
+                        className={`pill ${
+                          d.legibilidade === 'legivel'
+                            ? 'lime'
+                            : d.legibilidade === 'alerta'
+                            ? 'amber'
+                            : d.legibilidade === 'ilegivel'
+                            ? 'red'
+                            : 'muted'
+                        }`}
+                      >
+                        {d.legibilidade}
+                      </span>
+                      {d.storageUrl && (
+                        <button
+                          type="button"
+                          className="doc-view-btn"
+                          onClick={() => setPreviewDoc(previewDoc?.id === d.id ? null : d)}
+                        >
+                          {previewDoc?.id === d.id ? 'Fechar' : 'Visualizar'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
             </>
           )}
 
-          <h3 className="section-title">Adicionar documento</h3>
-          <form className="card" onSubmit={handleRegisterDoc}>
-            <div className="fields">
-              <label className="wide">
-                Fotos ou PDFs *
-                <input
-                  type="file"
-                  onChange={(e) => setNomeArquivo(e.target.files?.[0]?.name ?? '')}
+          {previewDoc?.storageUrl && (
+            <div className="card doc-preview-card">
+              <div className="doc-preview-header">
+                <strong>Visualizando: {previewDoc.nomeArquivo}</strong>
+                <a href={previewDoc.storageUrl} target="_blank" rel="noreferrer">
+                  Abrir em nova aba
+                </a>
+              </div>
+              {previewDoc.mimeType?.startsWith('image/') ? (
+                <img src={previewDoc.storageUrl} alt={previewDoc.nomeArquivo} className="doc-preview-img" />
+              ) : (
+                <iframe
+                  src={previewDoc.storageUrl}
+                  title={previewDoc.nomeArquivo}
+                  className="doc-preview-frame"
                 />
-              </label>
-
-              <label>
-                Categoria
-                <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-                  <option value="">Selecione</option>
-                  <option value="laudo">Laudo médico</option>
-                  <option value="exame">Exame complementar</option>
-                  <option value="receita">Receita / Prontuário</option>
-                  <option value="social">Documento social</option>
-                </select>
-              </label>
-
-              <label>
-                Data do documento *
-                <input
-                  type="date"
-                  value={dataDoc}
-                  onChange={(e) => setDataDoc(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label>
-                Legibilidade (semáforo) *
-                <select
-                  value={legibilidade}
-                  onChange={(e) =>
-                    setLegibilidade(e.target.value as 'legivel' | 'alerta' | 'ilegivel' | '')
-                  }
-                  required
-                >
-                  <option value="">Selecione</option>
-                  <option value="legivel">Verde · Legível</option>
-                  <option value="alerta">Amarelo · Em alerta</option>
-                  <option value="ilegivel">Vermelho · Ilegível</option>
-                </select>
-              </label>
-
-              <label>
-                Páginas
-                <input
-                  type="number"
-                  min={1}
-                  value={paginas}
-                  onChange={(e) => setPaginas(Number(e.target.value) || 1)}
-                />
-              </label>
+              )}
             </div>
+          )}
 
-            <button type="submit" className="btn primary" disabled={saving || !pericia}>
-              {saving ? 'Registrando...' : 'Registrar'}
-            </button>
-          </form>
+          {editable && (
+            <>
+              <h3 className="section-title">Enviar documentos em lote</h3>
+              <form className="card" onSubmit={handleBatchUpload}>
+                <label>
+                  Fotos ou PDFs (o Hermes classifica automaticamente) *
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,image/*"
+                    onChange={(e) => setArquivos(e.target.files)}
+                    required
+                  />
+                </label>
+                <button type="submit" className="btn primary" disabled={saving || !pericia}>
+                  {saving ? 'Enviando...' : 'Enviar para o Hermes'}
+                </button>
+              </form>
+            </>
+          )}
         </>
       ) : (
         <form className="card" onSubmit={handleSaveParecer}>
           <label>
-            Parecer / Anotações · {activeTab}
+            Parecer / Rascunho · {activeTab}
             <textarea
-              rows={6}
+              rows={7}
               value={parecerTexto}
               onChange={(e) => setParecerTexto(e.target.value)}
-              placeholder={`Registre o parecer ou observações de ${activeTab}...`}
+              disabled={!editable}
+              placeholder={
+                editable
+                  ? `Rascunho gerado por ${activeTab} ou anotações do perito...`
+                  : 'Modo somente leitura para este perfil.'
+              }
             />
           </label>
-          <button type="submit" className="btn primary" disabled={saving || !pericia}>
-            {saving ? 'Salvando...' : `Salvar parecer (${activeTab})`}
-          </button>
+          {editable && (
+            <button type="submit" className="btn primary" disabled={saving || !pericia}>
+              {saving ? 'Salvando...' : `Salvar parecer (${activeTab})`}
+            </button>
+          )}
         </form>
       )}
     </div>
