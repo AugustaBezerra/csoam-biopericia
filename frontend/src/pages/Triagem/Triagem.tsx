@@ -19,20 +19,20 @@ const PASTAS: {
 }[] = [
   {
     id: '01',
-    titulo: 'Pasta 01 · Em preparação',
-    subtitulo: 'Casos aguardando conferência de legibilidade',
+    titulo: '01 · Em preparação (Recepção)',
+    subtitulo: 'Subindo fotos e PDFs com calma. O robô não mexe aqui.',
     pillClass: 'amber',
   },
   {
     id: '02',
-    titulo: 'Pasta 02 · Fila de processamento',
-    subtitulo: 'Prontos para análise dos agentes especializados',
+    titulo: '02 · Fila do Robô (Hermes)',
+    subtitulo: 'Aguardando o Hermes organizar os 5 PDFs e o relatório.',
     pillClass: 'lime',
   },
   {
     id: '03',
-    titulo: 'Pasta 03 · Concluídas',
-    subtitulo: 'Pareceres e relatórios finalizados',
+    titulo: '03 · Pacientes Organizados (Perícia)',
+    subtitulo: '5 PDFs organizados prontos para Médico, Psicólogo e Serviço Social.',
     pillClass: 'muted',
   },
 ];
@@ -101,7 +101,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                       className="triagem-move-btn"
                       onClick={() => moverPasta(p, '02')}
                     >
-                      Mover p/ 02
+                      Enviar p/ Robô (02)
                     </button>
                   )}
                   {pasta.id !== '03' && (
@@ -110,7 +110,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                       className="triagem-move-btn"
                       onClick={() => moverPasta(p, '03')}
                     >
-                      Concluir (03)
+                      Organizado (03)
                     </button>
                   )}
                 </div>
