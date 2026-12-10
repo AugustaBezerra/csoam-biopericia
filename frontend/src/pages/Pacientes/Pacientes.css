@@ -1,0 +1,34 @@
+.pacientes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paciente-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.paciente-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--forest);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex: none;
+}
+
+.paciente-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.paciente-info strong {
+  display: block;
+  font-size: 14px;
+}

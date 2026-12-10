@@ -1,0 +1,11 @@
+.triagem-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.triagem-step strong {
+  display: block;
+  font-size: 14px;
+}
