@@ -88,18 +88,75 @@ def _subir_para_drive(paciente_nome: str, arquivos: list[dict[str, Any]]) -> lis
     return resultados
 
 
+def _buscar_pdfs_organizados(paciente_nome: str) -> list[dict[str, str]]:
+    """Lista os PDFs gerados para o paciente dentro de 03_PACIENTES_ORGANIZADOS."""
+    try:
+        from robo_drive import autenticar_drive, buscar_subpasta_por_nome
+
+        service = autenticar_drive()
+        id_raiz = os.getenv("DRIVE_PASTA_RAIZ_ID", "").strip()
+        if not id_raiz:
+            return []
+        pasta_org = buscar_subpasta_por_nome(service, "03_PACIENTES_ORGANIZADOS", id_raiz)
+        if not pasta_org:
+            return []
+
+        q = (
+            f"name contains '{paciente_nome.strip()}' and "
+            f"mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        )
+        res = service.files().list(q=q, fields="files(id, name)").execute()
+        pastas = res.get("files", [])
+        if not pastas:
+            return []
+
+        pasta_id = pastas[0]["id"]
+        arqs = (
+            service.files()
+            .list(
+                q=f"'{pasta_id}' in parents and trashed = false",
+                fields="files(id, name, webViewLink)",
+                orderBy="name",
+            )
+            .execute()
+            .get("files", [])
+        )
+        return [
+            {"nome": a.get("name", ""), "link": a.get("webViewLink", "")}
+            for a in arqs
+        ]
+    except Exception:
+        return []
+
+
 def _disparar_robo_drive_bg(db: firestore.Client, pericia_id: str, paciente_nome: str):
     try:
         from robo_drive import processar_pasta_fila
 
         processar_pasta_fila()
+        pdfs = _buscar_pdfs_organizados(paciente_nome)
+        linhas_pdfs = "\n".join(
+            f"- {p['nome']}: {p['link']}" if p["link"] else f"- {p['nome']}"
+            for p in pdfs
+        )
+        relatorio_texto = (
+            f"Paciente: {paciente_nome}\n"
+            f"Status: Processado pelo Hermes em 03_PACIENTES_ORGANIZADOS.\n\n"
+            f"Arquivos gerados ({len(pdfs)}):\n"
+            f"{linhas_pdfs or 'Nenhum PDF listado ainda.'}"
+        )
         db.collection("pericias").document(pericia_id).update(
             {
                 "pasta": "03",
                 "status": "Em aberto",
-                "pareceres.Relatórios": (
-                    f"Paciente: {paciente_nome}\n"
-                    f"Status: Processado pelo Hermes e movido para 03_PACIENTES_ORGANIZADOS."
+                "pareceres.Relatórios": relatorio_texto,
+                "pareceres.Asclépio": (
+                    f"Análise clínica (Arquivo 0) disponível para {paciente_nome}.\n"
+                    f"Revise os documentos organizados na aba Relatórios."
+                ),
+                "pareceres.Têmis": (
+                    f"Análise jurídica e DII (Arquivo 0) disponível para {paciente_nome}.\n"
+                    f"Revise os documentos organizados na aba Relatórios."
                 ),
             }
         )
