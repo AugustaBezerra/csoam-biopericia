@@ -36,6 +36,20 @@ def init_firebase() -> firestore.Client:
     return firestore.client()
 
 
+def _obter_id_raiz_drive(service) -> str:
+    """Localiza a pasta raiz SISTEMA_DOCUMENTOS_CLINICA no Google Drive, igual ao robo_drive.py."""
+    id_env = os.getenv("DRIVE_PASTA_RAIZ_ID", "").strip()
+    if id_env:
+        return id_env
+    q = (
+        "name = 'SISTEMA_DOCUMENTOS_CLINICA' and "
+        "mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+    )
+    res = service.files().list(q=q, fields="files(id, name)").execute()
+    pastas = res.get("files", [])
+    return pastas[0]["id"] if pastas else ""
+
+
 def _subir_para_drive(paciente_nome: str, arquivos: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Envia os arquivos recebidos para 02_FILA_PROCESSAR/{paciente_nome} no Google Drive."""
     from robo_drive import (
@@ -45,7 +59,7 @@ def _subir_para_drive(paciente_nome: str, arquivos: list[dict[str, Any]]) -> lis
     )
 
     service = autenticar_drive()
-    id_raiz = os.getenv("DRIVE_PASTA_RAIZ_ID", "").strip()
+    id_raiz = _obter_id_raiz_drive(service)
     if not id_raiz:
         return []
 
@@ -94,7 +108,7 @@ def _buscar_pdfs_organizados(paciente_nome: str) -> list[dict[str, str]]:
         from robo_drive import autenticar_drive, buscar_subpasta_por_nome
 
         service = autenticar_drive()
-        id_raiz = os.getenv("DRIVE_PASTA_RAIZ_ID", "").strip()
+        id_raiz = _obter_id_raiz_drive(service)
         if not id_raiz:
             return []
         pasta_org = buscar_subpasta_por_nome(service, "03_PACIENTES_ORGANIZADOS", id_raiz)
