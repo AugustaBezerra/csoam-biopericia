@@ -224,51 +224,49 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
       <div className={`pericia-split-layout ${previewOrg ? 'has-preview' : ''}`}>
         {pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
           <aside className="pericia-split-sidebar">
-            <div className="card">
-              <strong style={{ display: 'block', marginBottom: 8, color: 'var(--forest)' }}>
-                PDFs Organizados ({pericia.arquivosOrganizados.length})
-              </strong>
-              {pericia.arquivosOrganizados.map((arq, idx) => (
-                <div key={idx} className="doc-row">
-                  <div style={{ minWidth: 0 }}>
-                    <strong style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{arq.nome}</strong>
+            {!previewOrg ? (
+              <div className="card">
+                <strong style={{ display: 'block', marginBottom: 8, color: 'var(--forest)' }}>
+                  PDFs Organizados ({pericia.arquivosOrganizados.length})
+                </strong>
+                {pericia.arquivosOrganizados.map((arq, idx) => (
+                  <div key={idx} className="doc-row">
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{arq.nome}</strong>
+                    </div>
+                    {arq.link && (
+                      <button
+                        type="button"
+                        className="doc-view-btn"
+                        onClick={() => setPreviewOrg(arq)}
+                      >
+                        Abrir
+                      </button>
+                    )}
                   </div>
-                  {arq.link && (
-                    <button
-                      type="button"
-                      className="doc-view-btn"
-                      onClick={() =>
-                        setPreviewOrg(previewOrg?.nome === arq.nome ? null : arq)
-                      }
-                    >
-                      {previewOrg?.nome === arq.nome ? 'Fechar' : 'Abrir'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {previewOrg && (
+                ))}
+              </div>
+            ) : (
               <div className="card doc-preview-card">
                 <div className="doc-preview-header">
-                  <strong style={{ fontSize: 12 }}>{previewOrg.nome}</strong>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <a href={previewOrg.link} target="_blank" rel="noreferrer">
-                      Nova aba
-                    </a>
-                    <button
-                      type="button"
-                      className="doc-view-btn"
-                      onClick={() => setPreviewOrg(null)}
-                    >
-                      Fechar
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="doc-view-btn"
+                    onClick={() => setPreviewOrg(null)}
+                  >
+                    ← Voltar para PDFs
+                  </button>
+                  <a href={previewOrg.link} target="_blank" rel="noreferrer">
+                    Nova aba
+                  </a>
                 </div>
+                <strong style={{ display: 'block', fontSize: 12, marginBottom: 8, color: 'var(--forest)' }}>
+                  {previewOrg.nome}
+                </strong>
                 <iframe
                   src={toDrivePreviewUrl(previewOrg.link)}
                   title={previewOrg.nome}
-                  className="doc-preview-frame"
+                  className="doc-preview-frame doc-preview-frame-tall"
                 />
               </div>
             )}

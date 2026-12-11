@@ -116,6 +116,11 @@
   border-radius: 8px;
 }
 
+.doc-preview-frame-tall {
+  height: 72vh;
+  min-height: 580px;
+}
+
 .parecer-doc-editor {
   min-height: 520px;
   padding: 24px 28px;
