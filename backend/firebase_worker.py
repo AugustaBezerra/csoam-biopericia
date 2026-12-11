@@ -161,6 +161,7 @@ def _disparar_robo_drive_bg(db: firestore.Client, pericia_id: str, paciente_nome
             {
                 "pasta": "03",
                 "status": "Em aberto",
+                "arquivosOrganizados": pdfs,
                 "pareceres.Relatórios": relatorio_texto,
                 "pareceres.Asclépio": (
                     f"Análise clínica (Arquivo 0) disponível para {paciente_nome}.\n"
@@ -204,6 +205,7 @@ def sincronizar_pasta02_firestore():
                 {
                     "pasta": "03",
                     "status": "Em aberto",
+                    "arquivosOrganizados": pdfs,
                     "pareceres.Relatórios": (
                         f"Paciente: {paciente_nome}\n"
                         f"Status: Processado pelo Hermes em 03_PACIENTES_ORGANIZADOS.\n\n"

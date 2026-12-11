@@ -32,6 +32,7 @@ export interface Pericia {
   pasta: '01' | '02' | '03';
   status: 'Em aberto' | 'Em processamento' | 'Concluída';
   ifbraStatus: string;
+  arquivosOrganizados?: { nome: string; link: string }[];
   pareceres?: Record<string, string>;
   criadoEm?: unknown;
 }

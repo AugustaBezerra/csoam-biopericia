@@ -219,6 +219,34 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             )}
           </div>
 
+          {pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
+            <>
+              <h3 className="section-title">
+                Arquivos Organizados · 03_PACIENTES_ORGANIZADOS ({pericia.arquivosOrganizados.length})
+              </h3>
+              <div className="card">
+                {pericia.arquivosOrganizados.map((arq, idx) => (
+                  <div key={idx} className="doc-row">
+                    <div>
+                      <strong>{arq.nome}</strong>
+                      <small>Organizado pelo Hermes no Google Drive</small>
+                    </div>
+                    {arq.link && (
+                      <a
+                        href={arq.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="doc-view-btn"
+                      >
+                        Abrir
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {docs.length > 0 && (
             <>
               <h3 className="section-title">Documentos registrados ({docs.length})</h3>
