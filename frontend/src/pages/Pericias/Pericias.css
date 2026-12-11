@@ -22,6 +22,22 @@
   color: #FFFFFF;
 }
 
+.tab-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.tab-dot.validado {
+  background: var(--lime);
+}
+
+.tab-dot.rascunho {
+  background: var(--amber);
+}
+
 .pericia-folder-title {
   display: block;
   font-size: 15px;

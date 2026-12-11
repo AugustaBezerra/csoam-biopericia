@@ -4,10 +4,12 @@ import {
   atualizarPastaPericia,
   observarDocumentos,
   observarPericias,
+  salvarIFBrAPericia,
   salvarParecerPericia,
   type DocumentoPericia,
   type Pericia,
 } from '../../services/firestore';
+import { IFBrAChecklist } from '../../components/IFBrA/IFBrAChecklist';
 import { canEditParecer, getAllowedTabs, type AgentTab } from '../../utils/rbac';
 import { fileToBase64 } from '../../utils/file';
 import './Pericias.css';
@@ -119,14 +121,21 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
     }
   };
 
-  const handleSaveParecer = async (e: React.FormEvent) => {
+  const handleSaveParecer = async (
+    e: React.FormEvent,
+    status: 'rascunho' | 'validado' = 'rascunho'
+  ) => {
     e.preventDefault();
     if (!pericia) return;
     setSaving(true);
     setFeedback('');
     try {
-      await salvarParecerPericia(pericia.id, activeTab, parecerTexto);
-      setFeedback(`Parecer de ${activeTab} salvo no Firestore.`);
+      await salvarParecerPericia(pericia.id, activeTab, parecerTexto, status);
+      setFeedback(
+        status === 'validado'
+          ? `Parecer de ${activeTab} VALIDADO!`
+          : `Rascunho de ${activeTab} salvo no Firestore.`
+      );
     } catch (err: unknown) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao salvar parecer');
     } finally {
@@ -188,16 +197,22 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
       )}
 
       <div className="chips">
-        {allowedTabs.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            className={`chip ${activeTab === tab ? 'is-on' : ''}`}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab}
-          </button>
-        ))}
+        {allowedTabs.map((tab) => {
+          const st = pericia?.pareceresStatus?.[tab];
+          const hasText = Boolean(pericia?.pareceres?.[tab]);
+          return (
+            <button
+              key={tab}
+              type="button"
+              className={`chip ${activeTab === tab ? 'is-on' : ''}`}
+              onClick={() => setActiveTab(tab)}
+            >
+              {st === 'validado' && <span className="tab-dot validado" />}
+              {st !== 'validado' && hasText && <span className="tab-dot rascunho" />}
+              {tab}
+            </button>
+          );
+        })}
       </div>
 
       {activeTab === 'Hermes · Documentos' ? (
@@ -330,26 +345,50 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             </>
           )}
         </>
+      ) : activeTab === 'IFBrA' ? (
+        <IFBrAChecklist
+          initialValues={pericia?.ifbra}
+          editable={editable}
+          onSave={async (vals, total) => {
+            if (!pericia) return;
+            await salvarIFBrAPericia(pericia.id, vals, total);
+            setFeedback(`IFBrA salvo (${total} pts).`);
+          }}
+        />
       ) : (
-        <form className="card" onSubmit={handleSaveParecer}>
-          <label>
-            Parecer / Rascunho · {activeTab}
-            <textarea
-              rows={7}
-              value={parecerTexto}
-              onChange={(e) => setParecerTexto(e.target.value)}
-              disabled={!editable}
-              placeholder={
-                editable
-                  ? `Rascunho gerado por ${activeTab} ou anotações do perito...`
-                  : 'Modo somente leitura para este perfil.'
-              }
-            />
-          </label>
+        <form className="card" onSubmit={(e) => handleSaveParecer(e, 'rascunho')}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <strong>Parecer / Rascunho · {activeTab}</strong>
+            {pericia?.pareceresStatus?.[activeTab] === 'validado' && (
+              <span className="pill lime">Validado</span>
+            )}
+          </div>
+          <textarea
+            rows={7}
+            value={parecerTexto}
+            onChange={(e) => setParecerTexto(e.target.value)}
+            disabled={!editable}
+            placeholder={
+              editable
+                ? `Rascunho gerado por ${activeTab} ou anotações do perito...`
+                : 'Modo somente leitura para este perfil.'
+            }
+          />
           {editable && (
-            <button type="submit" className="btn primary" disabled={saving || !pericia}>
-              {saving ? 'Salvando...' : `Salvar parecer (${activeTab})`}
-            </button>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button type="submit" className="btn outline" style={{ flex: 1 }} disabled={saving || !pericia}>
+                {saving ? 'Salvando...' : 'Salvar rascunho'}
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                style={{ flex: 1 }}
+                disabled={saving || !pericia}
+                onClick={(e) => handleSaveParecer(e, 'validado')}
+              >
+                Validar Parecer
+              </button>
+            </div>
           )}
         </form>
       )}

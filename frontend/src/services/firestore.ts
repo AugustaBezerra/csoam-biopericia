@@ -34,6 +34,8 @@ export interface Pericia {
   ifbraStatus: string;
   arquivosOrganizados?: { nome: string; link: string }[];
   pareceres?: Record<string, string>;
+  pareceresStatus?: Record<string, 'rascunho' | 'validado'>;
+  ifbra?: Record<string, number>;
   criadoEm?: unknown;
 }
 
@@ -141,10 +143,23 @@ export async function atualizarPastaPericia(
 export async function salvarParecerPericia(
   periciaId: string,
   agente: string,
-  texto: string
+  texto: string,
+  status: 'rascunho' | 'validado' = 'rascunho'
 ): Promise<void> {
   await updateDoc(doc(db, 'pericias', periciaId), {
     [`pareceres.${agente}`]: texto,
+    [`pareceresStatus.${agente}`]: status,
+  });
+}
+
+export async function salvarIFBrAPericia(
+  periciaId: string,
+  ifbra: Record<string, number>,
+  total: number
+): Promise<void> {
+  await updateDoc(doc(db, 'pericias', periciaId), {
+    ifbra,
+    ifbraStatus: `IFBrA ${total} pts`,
   });
 }
 
