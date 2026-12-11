@@ -31,6 +31,9 @@ export interface Pericia {
   origem?: string;
   mesAtendimento?: string;
   dii: string;
+  cpf?: string;
+  idade?: string;
+  cid?: string;
   pasta: '01' | '02' | '03';
   status: 'Em aberto' | 'Em processamento' | 'Concluída';
   ifbraStatus: string;

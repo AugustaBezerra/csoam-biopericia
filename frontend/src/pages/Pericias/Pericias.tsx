@@ -161,7 +161,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         <h2>{pericia ? pericia.pacienteNome : 'Nenhuma perícia selecionada'}</h2>
         <p>
           {pericia
-            ? `${pericia.codigo} · ${pericia.beneficio} · DII ${pericia.dii} · Pasta ${pericia.pasta} · ${pericia.ifbraStatus}`
+            ? `${pericia.codigo} · ${pericia.beneficio} · DII ${pericia.dii} · CPF ${pericia.cpf || 'A extrair'} · Idade ${pericia.idade || '—'} · CID ${pericia.cid || '—'}`
             : 'Cadastre um paciente na aba Pacientes para iniciar uma perícia.'}
         </p>
       </div>
@@ -215,7 +215,36 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         })}
       </div>
 
-      {activeTab === 'Hermes · Documentos' ? (
+      <div className="pericia-split-layout">
+        {pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
+          <aside className="pericia-split-sidebar">
+            <div className="card">
+              <strong style={{ display: 'block', marginBottom: 8, color: 'var(--forest)' }}>
+                PDFs Organizados ({pericia.arquivosOrganizados.length})
+              </strong>
+              {pericia.arquivosOrganizados.map((arq, idx) => (
+                <div key={idx} className="doc-row">
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{arq.nome}</strong>
+                  </div>
+                  {arq.link && (
+                    <a
+                      href={arq.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="doc-view-btn"
+                    >
+                      Abrir
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
+
+        <div className="pericia-split-main">
+          {activeTab === 'Hermes · Documentos' ? (
         <>
           <div className="card">
             <strong className="pericia-folder-title">
@@ -401,6 +430,8 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
           )}
         </form>
       )}
+        </div>
+      </div>
     </div>
   );
 }
