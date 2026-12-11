@@ -104,15 +104,6 @@ export function Triagem({ onNavigate }: TriagemProps) {
                       Enviar p/ Robô (02)
                     </button>
                   )}
-                  {pasta.id !== '03' && (
-                    <button
-                      type="button"
-                      className="triagem-move-btn"
-                      onClick={() => moverPasta(p, '03')}
-                    >
-                      Organizado (03)
-                    </button>
-                  )}
                 </div>
               </div>
             ))}
