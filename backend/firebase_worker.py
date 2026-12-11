@@ -88,13 +88,30 @@ def _subir_para_drive(paciente_nome: str, arquivos: list[dict[str, Any]]) -> lis
     return resultados
 
 
-def _disparar_robo_drive_bg():
+def _disparar_robo_drive_bg(db: firestore.Client, pericia_id: str, paciente_nome: str):
     try:
         from robo_drive import processar_pasta_fila
 
         processar_pasta_fila()
-    except Exception:
-        pass
+        db.collection("pericias").document(pericia_id).update(
+            {
+                "pasta": "03",
+                "status": "Em aberto",
+                "pareceres.Relatórios": (
+                    f"Paciente: {paciente_nome}\n"
+                    f"Status: Processado pelo Hermes e movido para 03_PACIENTES_ORGANIZADOS."
+                ),
+            }
+        )
+    except Exception as exc:
+        db.collection("pericias").document(pericia_id).update(
+            {
+                "pareceres.Relatórios": (
+                    f"Paciente: {paciente_nome}\n"
+                    f"Erro ao processar no robo_drive: {exc}"
+                )
+            }
+        )
 
 
 def processar_triagem_hermes(
@@ -146,7 +163,11 @@ def processar_triagem_hermes(
                 "pareceres.Relatórios": relatorio_texto,
             }
         )
-        threading.Thread(target=_disparar_robo_drive_bg, daemon=True).start()
+        threading.Thread(
+            target=_disparar_robo_drive_bg,
+            args=(db, pericia_id, paciente_nome),
+            daemon=True,
+        ).start()
 
     docs_ref = db.collection("documentos").where("periciaId", "==", pericia_id).stream()
     documentos = [{"id": d.id, **d.to_dict()} for d in docs_ref]
