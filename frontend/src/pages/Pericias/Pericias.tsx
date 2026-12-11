@@ -364,7 +364,8 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             )}
           </div>
           <textarea
-            rows={7}
+            className="parecer-doc-editor"
+            spellCheck={false}
             value={parecerTexto}
             onChange={(e) => setParecerTexto(e.target.value)}
             disabled={!editable}
