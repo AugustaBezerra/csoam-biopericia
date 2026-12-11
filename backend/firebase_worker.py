@@ -115,12 +115,10 @@ def _buscar_pdfs_organizados(paciente_nome: str) -> list[dict[str, str]]:
         if not pasta_org:
             return []
 
-        q = (
-            f"name contains '{paciente_nome.strip()}' and "
-            f"mimeType = 'application/vnd.google-apps.folder' and trashed = false"
-        )
-        res = service.files().list(q=q, fields="files(id, name)").execute()
-        pastas = res.get("files", [])
+        q = "mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+        res = service.files().list(q=q, fields="files(id, name)", pageSize=200).execute()
+        alvo = paciente_nome.strip().lower()
+        pastas = [f for f in res.get("files", []) if alvo in f.get("name", "").lower()]
         if not pastas:
             return []
 
