@@ -185,6 +185,47 @@ def _disparar_robo_drive_bg(db: firestore.Client, pericia_id: str, paciente_nome
         )
 
 
+def sincronizar_pasta02_firestore():
+    """Após o loop do Drive rodar, atualiza no Firestore as perícias da Pasta 02 já organizadas em 03."""
+    try:
+        db = init_firebase()
+        pendentes = db.collection("pericias").where("pasta", "==", "02").stream()
+        for snap in pendentes:
+            dados = snap.to_dict() or {}
+            paciente_nome = dados.get("pacienteNome", "")
+            if not paciente_nome:
+                continue
+            pdfs = _buscar_pdfs_organizados(paciente_nome)
+            if not pdfs:
+                continue
+            linhas_pdfs = "\n".join(
+                f"- {p['nome']}: {p['link']}" if p["link"] else f"- {p['nome']}"
+                for p in pdfs
+            )
+            db.collection("pericias").document(snap.id).update(
+                {
+                    "pasta": "03",
+                    "status": "Em aberto",
+                    "pareceres.Relatórios": (
+                        f"Paciente: {paciente_nome}\n"
+                        f"Status: Processado pelo Hermes em 03_PACIENTES_ORGANIZADOS.\n\n"
+                        f"Arquivos gerados ({len(pdfs)}):\n"
+                        f"{linhas_pdfs}"
+                    ),
+                    "pareceres.Asclépio": (
+                        f"Análise clínica (Arquivo 0) disponível para {paciente_nome}.\n"
+                        f"Revise os documentos organizados na aba Relatórios."
+                    ),
+                    "pareceres.Têmis": (
+                        f"Análise jurídica e DII (Arquivo 0) disponível para {paciente_nome}.\n"
+                        f"Revise os documentos organizados na aba Relatórios."
+                    ),
+                }
+            )
+    except Exception:
+        pass
+
+
 def processar_triagem_hermes(
     db: firestore.Client,
     pericia_id: str,

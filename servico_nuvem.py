@@ -40,6 +40,12 @@ def worker_hermes_background():
     try:
         print(f"\n🚀 [Hermes Gateway] Iniciando ciclo de auditoria em segundo plano às {datetime.now(FUSO_MANAUS).strftime('%H:%M:%S')} (Manaus)...")
         executar_ciclo_drive()
+        try:
+            from backend.firebase_worker import sincronizar_pasta02_firestore
+
+            sincronizar_pasta02_firestore()
+        except Exception as sync_err:
+            print(f"⚠️ [Firestore Sync] Falha ao sincronizar Pasta 02: {sync_err}")
         STATUS_EXECUCAO["ultima_conclusao"] = f"Sucesso em {datetime.now(FUSO_MANAUS).strftime('%d/%m/%Y %H:%M:%S')}"
     except Exception as e:
         print(f"❌ [Hermes Gateway] Erro durante o ciclo: {e}")
