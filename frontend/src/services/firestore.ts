@@ -28,6 +28,8 @@ export interface Pericia {
   pacienteId: string;
   pacienteNome: string;
   beneficio: string;
+  origem?: string;
+  mesAtendimento?: string;
   dii: string;
   pasta: '01' | '02' | '03';
   status: 'Em aberto' | 'Em processamento' | 'Concluída';

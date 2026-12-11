@@ -42,6 +42,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
   const [pericias, setPericias] = useState<Pericia[]>([]);
   const [pastaAberta, setPastaAberta] = useState<Pericia['pasta'] | null>(null);
   const [localAberto, setLocalAberto] = useState<string | null>(null);
+  const [mesAberto, setMesAberto] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = observarPericias(setPericias);
@@ -56,20 +57,28 @@ export function Triagem({ onNavigate }: TriagemProps) {
 
   const listaDaPasta = pastaAberta ? pericias.filter((p) => p.pasta === pastaAberta) : [];
 
-  // Agrupa por Local/Benefício quando estiver em 03_PACIENTES_ORGANIZADOS
-  const locais = Array.from(
-    new Set(listaDaPasta.map((p) => p.beneficio || 'CSOAM Geral'))
+  const getOrigem = (p: Pericia) => p.origem || 'CSOAM';
+  const getMes = (p: Pericia) => p.mesAtendimento || 'Dezembro de 2026';
+
+  const locais = Array.from(new Set(listaDaPasta.map(getOrigem))).filter(
+    (loc) => !loc.toUpperCase().includes('ALDRYA')
   );
 
   const casosDoLocal = localAberto
-    ? listaDaPasta.filter((p) => (p.beneficio || 'CSOAM Geral') === localAberto)
+    ? listaDaPasta.filter((p) => getOrigem(p) === localAberto)
     : listaDaPasta;
+
+  const meses = Array.from(new Set(casosDoLocal.map(getMes)));
+
+  const casosDoMes = mesAberto
+    ? casosDoLocal.filter((p) => getMes(p) === mesAberto)
+    : casosDoLocal;
 
   return (
     <div className="triagem-page">
       <div className="banner">
         <h2>Triagem · Pastas do Drive</h2>
-        <p>Mesma estrutura de pastas do Google Drive em tempo real</p>
+        <p>Estrutura espelhada do Drive: Pasta → Origem → Mês → Paciente</p>
       </div>
 
       {!pastaAberta ? (
@@ -84,6 +93,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                 onClick={() => {
                   setPastaAberta(pasta.id);
                   setLocalAberto(null);
+                  setMesAberto(null);
                 }}
               >
                 <div className="triagem-folder-top">
@@ -103,7 +113,9 @@ export function Triagem({ onNavigate }: TriagemProps) {
               type="button"
               className="triagem-back-btn"
               onClick={() => {
-                if (localAberto) {
+                if (mesAberto) {
+                  setMesAberto(null);
+                } else if (localAberto) {
                   setLocalAberto(null);
                 } else {
                   setPastaAberta(null);
@@ -115,6 +127,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
             <span>
               Drive / {PASTAS_RAIZ.find((p) => p.id === pastaAberta)?.titulo}
               {localAberto ? ` / ${localAberto}` : ''}
+              {mesAberto ? ` / ${mesAberto}` : ''}
             </span>
           </div>
 
@@ -126,9 +139,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                 </div>
               ) : (
                 locais.map((loc) => {
-                  const qtd = listaDaPasta.filter(
-                    (p) => (p.beneficio || 'CSOAM Geral') === loc
-                  ).length;
+                  const qtd = listaDaPasta.filter((p) => getOrigem(p) === loc).length;
                   return (
                     <button
                       key={loc}
@@ -141,18 +152,39 @@ export function Triagem({ onNavigate }: TriagemProps) {
                         <span className="pill lime">{qtd}</span>
                       </div>
                       <strong>{loc}</strong>
-                      <small>Clique para abrir os pacientes por mês</small>
+                      <small>Abrir pastas por mês</small>
                     </button>
                   );
                 })
               )}
             </div>
-          ) : casosDoLocal.length === 0 ? (
+          ) : pastaAberta === '03' && localAberto && !mesAberto ? (
+            <div className="triagem-folders-grid">
+              {meses.map((mes) => {
+                const qtd = casosDoLocal.filter((p) => getMes(p) === mes).length;
+                return (
+                  <button
+                    key={mes}
+                    type="button"
+                    className="card triagem-folder-card"
+                    onClick={() => setMesAberto(mes)}
+                  >
+                    <div className="triagem-folder-top">
+                      <Folder size={26} color="var(--forest)" />
+                      <span className="pill lime">{qtd}</span>
+                    </div>
+                    <strong>{mes}</strong>
+                    <small>Ver pacientes atendidos neste mês</small>
+                  </button>
+                );
+              })}
+            </div>
+          ) : casosDoMes.length === 0 ? (
             <div className="card">
               <small>Esta pasta está vazia no momento.</small>
             </div>
           ) : (
-            casosDoLocal.map((p) => (
+            casosDoMes.map((p) => (
               <div key={p.id} className="card triagem-case">
                 <div
                   className="triagem-case-info"
@@ -160,7 +192,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                 >
                   <strong>{p.pacienteNome}</strong>
                   <small>
-                    {p.codigo} · {p.beneficio} · DII {p.dii}
+                    {p.codigo} · {getOrigem(p)} · {getMes(p)}
                   </small>
                 </div>
                 <div className="triagem-case-actions">

@@ -14,6 +14,7 @@ export function Pacientes() {
   const [busca, setBusca] = useState('');
   const [nome, setNome] = useState('');
   const [beneficio, setBeneficio] = useState('BPC-E87');
+  const [origem, setOrigem] = useState('CSOAM');
   const [arquivos, setArquivos] = useState<FileList | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -37,11 +38,19 @@ export function Pacientes() {
         cpf: 'A extrair pelo Hermes',
         beneficio,
       });
+      const agora = new Date();
+      const meses = [
+        'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+      ];
+      const mesAtendimento = `${meses[agora.getMonth()]} de ${agora.getFullYear()}`;
       const periciaId = await criarPericia({
-        codigo: `PER-${new Date().getFullYear()}-${String(pacientes.length + 1).padStart(3, '0')}`,
+        codigo: `PER-${agora.getFullYear()}-${String(pacientes.length + 1).padStart(3, '0')}`,
         pacienteId,
         pacienteNome: nome.trim(),
         beneficio,
+        origem,
+        mesAtendimento,
         dii: 'A definir',
         pasta: '01',
         status: 'Em aberto',
@@ -108,6 +117,15 @@ export function Pacientes() {
               <option value="BPC-E88">BPC-E88 (LOAS idoso)</option>
               <option value="B31">B31 (Auxílio por incapacidade temporária)</option>
               <option value="B32">B32 (Aposentadoria por incapacidade)</option>
+            </select>
+          </label>
+          <label>
+            Local / Origem
+            <select value={origem} onChange={(e) => setOrigem(e.target.value)}>
+              <option value="CSOAM">CSOAM</option>
+              <option value="OrientaPrev">OrientaPrev</option>
+              <option value="Silves">Silves</option>
+              <option value="Mutirão">Mutirão</option>
             </select>
           </label>
           <label className="wide">
