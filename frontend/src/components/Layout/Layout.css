@@ -118,4 +118,44 @@
   .tab.is-active {
     background: #DFEDE8;
   }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .collapse-btn {
+    border: 1px solid #006C6033;
+    background: var(--paper);
+    color: var(--forest);
+    border-radius: 8px;
+    padding: 5px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .app-shell.is-collapsed .tabbar {
+    width: 72px;
+    padding: 20px 8px;
+  }
+
+  .app-shell.is-collapsed .app-content {
+    margin-left: 72px;
+  }
+
+  .app-shell.is-collapsed .tab {
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  .app-shell.is-collapsed .tab-label {
+    display: none;
+  }
+
+  .app-shell.is-collapsed .brand-row {
+    justify-content: center;
+  }
 }

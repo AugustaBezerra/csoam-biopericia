@@ -30,6 +30,12 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
   const [docs, setDocs] = useState<DocumentoPericia[]>([]);
   const [activeTab, setActiveTab] = useState<AgentTab>(allowedTabs[0]);
   const [previewDoc, setPreviewDoc] = useState<DocumentoPericia | null>(null);
+  const [previewOrg, setPreviewOrg] = useState<{ nome: string; link: string } | null>(null);
+
+  const toDrivePreviewUrl = (url: string) => {
+    const m = url.match(/\/file\/d\/([^/]+)/);
+    return m ? `https://drive.google.com/file/d/${m[1]}/preview` : url;
+  };
 
   const [arquivos, setArquivos] = useState<FileList | null>(null);
   const [parecerTexto, setParecerTexto] = useState('');
@@ -215,7 +221,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         })}
       </div>
 
-      <div className="pericia-split-layout">
+      <div className={`pericia-split-layout ${previewOrg ? 'has-preview' : ''}`}>
         {pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
           <aside className="pericia-split-sidebar">
             <div className="card">
@@ -228,18 +234,44 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
                     <strong style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{arq.nome}</strong>
                   </div>
                   {arq.link && (
-                    <a
-                      href={arq.link}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
                       className="doc-view-btn"
+                      onClick={() =>
+                        setPreviewOrg(previewOrg?.nome === arq.nome ? null : arq)
+                      }
                     >
-                      Abrir
-                    </a>
+                      {previewOrg?.nome === arq.nome ? 'Fechar' : 'Abrir'}
+                    </button>
                   )}
                 </div>
               ))}
             </div>
+
+            {previewOrg && (
+              <div className="card doc-preview-card">
+                <div className="doc-preview-header">
+                  <strong style={{ fontSize: 12 }}>{previewOrg.nome}</strong>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <a href={previewOrg.link} target="_blank" rel="noreferrer">
+                      Nova aba
+                    </a>
+                    <button
+                      type="button"
+                      className="doc-view-btn"
+                      onClick={() => setPreviewOrg(null)}
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                </div>
+                <iframe
+                  src={toDrivePreviewUrl(previewOrg.link)}
+                  title={previewOrg.nome}
+                  className="doc-preview-frame"
+                />
+              </div>
+            )}
           </aside>
         )}
 

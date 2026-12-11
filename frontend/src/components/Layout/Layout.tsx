@@ -1,5 +1,5 @@
-import React from 'react';
-import { Home, Users, Folder, ClipboardList, Menu as MenuIcon } from 'lucide-react';
+import React, { useState } from 'react';
+import { Home, Users, Folder, ClipboardList, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { PageId } from '../../pages/Home/Home';
 import './Layout.css';
 
@@ -18,8 +18,10 @@ const NAV_ITEMS: { id: PageId; label: string; Icon: typeof Home }[] = [
 ];
 
 export function Layout({ activePage, onNavigate, children }: LayoutProps) {
+  const [collapsed, setCollapsed] = useState(false);
+
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${collapsed ? 'is-collapsed' : ''}`}>
       <header className="topbar">
         <img src="./logo-csoa.png" alt="CSOAM" />
         <strong>BioPerícia AI</strong>
@@ -27,19 +29,30 @@ export function Layout({ activePage, onNavigate, children }: LayoutProps) {
 
       <nav className="tabbar" aria-label="Navegação principal">
         <div className="brand">
-          <img src="./logo-csoa.png" alt="CSOAM" />
-          <span>BioPerícia AI</span>
+          {!collapsed && <img src="./logo-csoa.png" alt="CSOAM" />}
+          <div className="brand-row">
+            {!collapsed && <span>BioPerícia AI</span>}
+            <button
+              type="button"
+              className="collapse-btn"
+              title={collapsed ? 'Expandir menu' : 'Recolher menu'}
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </button>
+          </div>
         </div>
 
         {NAV_ITEMS.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
+            title={label}
             className={`tab ${activePage === id ? 'is-active' : ''}`}
             onClick={() => onNavigate(id)}
           >
             <Icon className="ti" size={20} />
-            <span>{label}</span>
+            <span className="tab-label">{label}</span>
           </button>
         ))}
       </nav>

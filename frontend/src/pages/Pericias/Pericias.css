@@ -137,7 +137,11 @@
 
 @media (min-width: 1024px) {
   .pericia-split-layout {
-    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .pericia-split-layout.has-preview {
+    grid-template-columns: 46% minmax(0, 1fr);
   }
 
   .pericia-split-sidebar {
