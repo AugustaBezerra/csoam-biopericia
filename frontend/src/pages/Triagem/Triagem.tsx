@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Folder, ChevronRight, ArrowLeft } from 'lucide-react';
 import {
   atualizarPastaPericia,
   observarPericias,
@@ -11,7 +12,7 @@ interface TriagemProps {
   onNavigate: (page: PageId, periciaId?: string) => void;
 }
 
-const PASTAS: {
+const PASTAS_RAIZ: {
   id: Pericia['pasta'];
   titulo: string;
   subtitulo: string;
@@ -19,26 +20,28 @@ const PASTAS: {
 }[] = [
   {
     id: '01',
-    titulo: '01 · Em preparação (Recepção)',
-    subtitulo: 'Subindo fotos e PDFs com calma. O robô não mexe aqui.',
+    titulo: '01_EM_PREPARACAO',
+    subtitulo: 'Recepção sobe fotos e PDFs com calma. O robô não mexe aqui.',
     pillClass: 'amber',
   },
   {
     id: '02',
-    titulo: '02 · Fila do Robô (Hermes)',
-    subtitulo: 'Aguardando o Hermes organizar os 5 PDFs e o relatório.',
+    titulo: '02_FILA_PROCESSAR',
+    subtitulo: 'Aguardando o Hermes organizar os 5 PDFs e o Arquivo 0.',
     pillClass: 'lime',
   },
   {
     id: '03',
-    titulo: '03 · Pacientes Organizados (Perícia)',
-    subtitulo: '5 PDFs organizados prontos para Médico, Psicólogo e Serviço Social.',
+    titulo: '03_PACIENTES_ORGANIZADOS',
+    subtitulo: 'Organizados por Local/Origem e Mês · Prontos para Perícia.',
     pillClass: 'muted',
   },
 ];
 
 export function Triagem({ onNavigate }: TriagemProps) {
   const [pericias, setPericias] = useState<Pericia[]>([]);
+  const [pastaAberta, setPastaAberta] = useState<Pericia['pasta'] | null>(null);
+  const [localAberto, setLocalAberto] = useState<string | null>(null);
 
   useEffect(() => {
     const unsub = observarPericias(setPericias);
@@ -47,34 +50,109 @@ export function Triagem({ onNavigate }: TriagemProps) {
 
   const moverPasta = async (p: Pericia, novaPasta: Pericia['pasta']) => {
     const novoStatus: Pericia['status'] =
-      novaPasta === '01'
-        ? 'Em aberto'
-        : novaPasta === '02'
-        ? 'Em processamento'
-        : 'Concluída';
+      novaPasta === '01' ? 'Em aberto' : 'Em processamento';
     await atualizarPastaPericia(p.id, novaPasta, novoStatus);
   };
+
+  const listaDaPasta = pastaAberta ? pericias.filter((p) => p.pasta === pastaAberta) : [];
+
+  // Agrupa por Local/Benefício quando estiver em 03_PACIENTES_ORGANIZADOS
+  const locais = Array.from(
+    new Set(listaDaPasta.map((p) => p.beneficio || 'CSOAM Geral'))
+  );
+
+  const casosDoLocal = localAberto
+    ? listaDaPasta.filter((p) => (p.beneficio || 'CSOAM Geral') === localAberto)
+    : listaDaPasta;
 
   return (
     <div className="triagem-page">
       <div className="banner">
-        <h2>Triagem Documental</h2>
-        <p>Fluxo em tempo real de recebimento e processamento pelo Hermes</p>
+        <h2>Triagem · Pastas do Drive</h2>
+        <p>Mesma estrutura de pastas do Google Drive em tempo real</p>
       </div>
 
-      {PASTAS.map((pasta) => {
-        const lista = pericias.filter((p) => p.pasta === pasta.id);
-        return (
-          <div key={pasta.id} className="triagem-group">
-            <div className="card triagem-step">
-              <div>
+      {!pastaAberta ? (
+        <div className="triagem-folders-grid">
+          {PASTAS_RAIZ.map((pasta) => {
+            const count = pericias.filter((p) => p.pasta === pasta.id).length;
+            return (
+              <button
+                key={pasta.id}
+                type="button"
+                className="card triagem-folder-card"
+                onClick={() => {
+                  setPastaAberta(pasta.id);
+                  setLocalAberto(null);
+                }}
+              >
+                <div className="triagem-folder-top">
+                  <Folder size={28} color="var(--forest)" />
+                  <span className={`pill ${pasta.pillClass}`}>{count} caso(s)</span>
+                </div>
                 <strong>{pasta.titulo}</strong>
                 <small>{pasta.subtitulo}</small>
-              </div>
-              <span className={`pill ${pasta.pillClass}`}>{lista.length} casos</span>
-            </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="triagem-breadcrumb">
+            <button
+              type="button"
+              className="triagem-back-btn"
+              onClick={() => {
+                if (localAberto) {
+                  setLocalAberto(null);
+                } else {
+                  setPastaAberta(null);
+                }
+              }}
+            >
+              <ArrowLeft size={16} /> Voltar
+            </button>
+            <span>
+              Drive / {PASTAS_RAIZ.find((p) => p.id === pastaAberta)?.titulo}
+              {localAberto ? ` / ${localAberto}` : ''}
+            </span>
+          </div>
 
-            {lista.map((p) => (
+          {pastaAberta === '03' && !localAberto ? (
+            <div className="triagem-folders-grid">
+              {locais.length === 0 ? (
+                <div className="card">
+                  <small>Nenhum paciente organizado ainda.</small>
+                </div>
+              ) : (
+                locais.map((loc) => {
+                  const qtd = listaDaPasta.filter(
+                    (p) => (p.beneficio || 'CSOAM Geral') === loc
+                  ).length;
+                  return (
+                    <button
+                      key={loc}
+                      type="button"
+                      className="card triagem-folder-card"
+                      onClick={() => setLocalAberto(loc)}
+                    >
+                      <div className="triagem-folder-top">
+                        <Folder size={26} color="var(--forest)" />
+                        <span className="pill lime">{qtd}</span>
+                      </div>
+                      <strong>{loc}</strong>
+                      <small>Clique para abrir os pacientes por mês</small>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : casosDoLocal.length === 0 ? (
+            <div className="card">
+              <small>Esta pasta está vazia no momento.</small>
+            </div>
+          ) : (
+            casosDoLocal.map((p) => (
               <div key={p.id} className="card triagem-case">
                 <div
                   className="triagem-case-info"
@@ -82,11 +160,11 @@ export function Triagem({ onNavigate }: TriagemProps) {
                 >
                   <strong>{p.pacienteNome}</strong>
                   <small>
-                    {p.codigo} · {p.beneficio}
+                    {p.codigo} · {p.beneficio} · DII {p.dii}
                   </small>
                 </div>
                 <div className="triagem-case-actions">
-                  {pasta.id !== '01' && (
+                  {pastaAberta !== '01' && (
                     <button
                       type="button"
                       className="triagem-move-btn"
@@ -95,7 +173,7 @@ export function Triagem({ onNavigate }: TriagemProps) {
                       Voltar p/ 01
                     </button>
                   )}
-                  {pasta.id !== '02' && (
+                  {pastaAberta !== '02' && (
                     <button
                       type="button"
                       className="triagem-move-btn"
@@ -104,12 +182,19 @@ export function Triagem({ onNavigate }: TriagemProps) {
                       Enviar p/ Robô (02)
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="triagem-move-btn"
+                    onClick={() => onNavigate('pericias', p.id)}
+                  >
+                    Abrir <ChevronRight size={14} style={{ verticalAlign: 'middle' }} />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-        );
-      })}
+            ))
+          )}
+        </>
+      )}
     </div>
   );
 }

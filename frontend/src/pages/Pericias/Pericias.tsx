@@ -161,7 +161,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         <h2>{pericia ? pericia.pacienteNome : 'Nenhuma perícia selecionada'}</h2>
         <p>
           {pericia
-            ? `${pericia.codigo} · ${pericia.beneficio} · DII ${pericia.dii}`
+            ? `${pericia.codigo} · ${pericia.beneficio} · DII ${pericia.dii} · Pasta ${pericia.pasta} · ${pericia.ifbraStatus}`
             : 'Cadastre um paciente na aba Pacientes para iniciar uma perícia.'}
         </p>
       </div>
@@ -379,6 +379,14 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="submit" className="btn outline" style={{ flex: 1 }} disabled={saving || !pericia}>
                 {saving ? 'Salvando...' : 'Salvar rascunho'}
+              </button>
+              <button
+                type="button"
+                className="btn outline"
+                style={{ flex: 1 }}
+                onClick={() => window.print()}
+              >
+                Imprimir / Salvar PDF
               </button>
               <button
                 type="button"

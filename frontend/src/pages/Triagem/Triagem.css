@@ -1,18 +1,57 @@
-.triagem-group {
-  margin-bottom: 14px;
+.triagem-folders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 
-.triagem-step {
+.triagem-folder-card {
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 0;
+  transition: transform 0.12s ease;
+}
+
+.triagem-folder-card:hover {
+  transform: translateY(-2px);
+}
+
+.triagem-folder-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
-.triagem-step strong {
-  display: block;
+.triagem-folder-card strong {
   font-size: 14px;
+  color: var(--forest);
+}
+
+.triagem-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest);
+}
+
+.triagem-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #006C6045;
+  background: var(--paper);
+  color: var(--forest);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .triagem-case {
@@ -21,13 +60,12 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-left: 12px;
   padding: 12px 14px;
 }
 
 .triagem-case-info {
   flex: 1;
-  min-width: 160px;
+  min-width: 180px;
   cursor: pointer;
 }
 
@@ -48,7 +86,7 @@
   background: var(--paper);
   color: var(--forest);
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
