@@ -164,12 +164,22 @@ def _disparar_robo_drive_bg(db: firestore.Client, pericia_id: str, paciente_nome
                 "arquivosOrganizados": pdfs,
                 "pareceres.Relatórios": relatorio_texto,
                 "pareceres.Asclépio": (
-                    f"Análise clínica (Arquivo 0) disponível para {paciente_nome}.\n"
-                    f"Revise os documentos organizados na aba Relatórios."
+                    f"ANÁLISE CLÍNICA · ASCLÉPIO\n"
+                    f"Paciente: {paciente_nome}\n\n"
+                    f"Os documentos clínicos organizados (Laudos, Receitas e Exames) estão disponíveis na aba Hermes · Documentos.\n"
+                    f"Utilize este espaço para registrar ou revisar a avaliação médica, CIDs e nexo."
                 ),
                 "pareceres.Têmis": (
-                    f"Análise jurídica e DII (Arquivo 0) disponível para {paciente_nome}.\n"
-                    f"Revise os documentos organizados na aba Relatórios."
+                    f"ANÁLISE PREVIDENCIÁRIA · TÊMIS\n"
+                    f"Paciente: {paciente_nome}\n\n"
+                    f"Os documentos previdenciários (INSS/CNIS e Ficha Sintética) estão disponíveis na aba Hermes · Documentos.\n"
+                    f"Utilize este espaço para registrar ou revisar DII, qualidade de segurado e enquadramento."
+                ),
+                "pareceres.Íris": (
+                    f"ATENDIMENTO & COMUNICAÇÃO · ÍRIS\n"
+                    f"Paciente: {paciente_nome}\n\n"
+                    f"Pasta organizada em 03_PACIENTES_ORGANIZADOS ({len(pdfs)} arquivo(s)).\n"
+                    f"Sem pendências de comunicação registradas até o momento."
                 ),
             }
         )
@@ -213,12 +223,22 @@ def sincronizar_pasta02_firestore():
                         f"{linhas_pdfs}"
                     ),
                     "pareceres.Asclépio": (
-                        f"Análise clínica (Arquivo 0) disponível para {paciente_nome}.\n"
-                        f"Revise os documentos organizados na aba Relatórios."
+                        f"ANÁLISE CLÍNICA · ASCLÉPIO\n"
+                        f"Paciente: {paciente_nome}\n\n"
+                        f"Os documentos clínicos organizados (Laudos, Receitas e Exames) estão disponíveis na aba Hermes · Documentos.\n"
+                        f"Utilize este espaço para registrar ou revisar a avaliação médica, CIDs e nexo."
                     ),
                     "pareceres.Têmis": (
-                        f"Análise jurídica e DII (Arquivo 0) disponível para {paciente_nome}.\n"
-                        f"Revise os documentos organizados na aba Relatórios."
+                        f"ANÁLISE PREVIDENCIÁRIA · TÊMIS\n"
+                        f"Paciente: {paciente_nome}\n\n"
+                        f"Os documentos previdenciários (INSS/CNIS e Ficha Sintética) estão disponíveis na aba Hermes · Documentos.\n"
+                        f"Utilize este espaço para registrar ou revisar DII, qualidade de segurado e enquadramento."
+                    ),
+                    "pareceres.Íris": (
+                        f"ATENDIMENTO & COMUNICAÇÃO · ÍRIS\n"
+                        f"Paciente: {paciente_nome}\n\n"
+                        f"Pasta organizada em 03_PACIENTES_ORGANIZADOS ({len(pdfs)} arquivo(s)).\n"
+                        f"Sem pendências de comunicação registradas até o momento."
                     ),
                 }
             )
