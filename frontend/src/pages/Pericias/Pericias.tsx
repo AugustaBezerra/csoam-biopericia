@@ -221,7 +221,15 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         })}
       </div>
 
-      <div className={`pericia-split-layout ${activeTab !== 'Hermes · Documentos' && previewOrg ? 'has-preview' : ''}`}>
+      <div
+        className={
+          activeTab !== 'Hermes · Documentos' &&
+          pericia?.arquivosOrganizados &&
+          pericia.arquivosOrganizados.length > 0
+            ? `pericia-split-layout ${previewOrg ? 'has-preview' : ''}`
+            : ''
+        }
+      >
         {activeTab !== 'Hermes · Documentos' && pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
           <aside className="pericia-split-sidebar">
             {!previewOrg ? (
@@ -298,24 +306,22 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
               <h3 className="section-title">
                 Arquivos Organizados · 03_PACIENTES_ORGANIZADOS ({pericia.arquivosOrganizados.length})
               </h3>
-              <div className="doc-grid">
+              <div className="card">
                 {pericia.arquivosOrganizados.map((arq, idx) => (
-                  <div key={idx} className="card doc-card-item">
+                  <div key={idx} className="doc-row">
                     <div>
                       <strong>{arq.nome}</strong>
                       <small>Organizado pelo Hermes no Google Drive</small>
                     </div>
                     {arq.link && (
-                      <div className="doc-card-footer">
-                        <a
-                          href={arq.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="doc-view-btn"
-                        >
-                          Abrir
-                        </a>
-                      </div>
+                      <a
+                        href={arq.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="doc-view-btn"
+                      >
+                        Abrir
+                      </a>
                     )}
                   </div>
                 ))}
@@ -326,16 +332,16 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
           {docs.length > 0 && (
             <>
               <h3 className="section-title">Documentos registrados ({docs.length})</h3>
-              <div className="doc-grid">
+              <div className="card">
                 {docs.map((d) => (
-                  <div key={d.id} className="card doc-card-item">
+                  <div key={d.id} className="doc-row">
                     <div>
                       <strong>{d.nomeArquivo}</strong>
                       <small>
                         {d.categoria} · {d.dataDocumento} · {d.paginas} pág.
                       </small>
                     </div>
-                    <div className="doc-card-footer">
+                    <div className="doc-actions">
                       <span
                         className={`pill ${
                           d.legibilidade === 'legivel'
