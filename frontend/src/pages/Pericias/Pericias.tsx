@@ -221,8 +221,8 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         })}
       </div>
 
-      <div className={`pericia-split-layout ${previewOrg ? 'has-preview' : ''}`}>
-        {pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
+      <div className={`pericia-split-layout ${activeTab !== 'Hermes · Documentos' && previewOrg ? 'has-preview' : ''}`}>
+        {activeTab !== 'Hermes · Documentos' && pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
           <aside className="pericia-split-sidebar">
             {!previewOrg ? (
               <div className="card">
@@ -306,18 +306,32 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
                       <small>Organizado pelo Hermes no Google Drive</small>
                     </div>
                     {arq.link && (
-                      <a
-                        href={arq.link}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
                         className="doc-view-btn"
+                        onClick={() => setPreviewOrg(previewOrg?.link === arq.link ? null : arq)}
                       >
-                        Abrir
-                      </a>
+                        {previewOrg?.link === arq.link ? 'Fechar' : 'Abrir'}
+                      </button>
                     )}
                   </div>
                 ))}
               </div>
+              {previewOrg?.link && (
+                <div className="card doc-preview-card">
+                  <div className="doc-preview-header">
+                    <strong>Visualizando: {previewOrg.nome}</strong>
+                    <a href={previewOrg.link} target="_blank" rel="noreferrer">
+                      Abrir em nova aba
+                    </a>
+                  </div>
+                  <iframe
+                    src={toDrivePreviewUrl(previewOrg.link)}
+                    title={previewOrg.nome}
+                    className="doc-preview-frame"
+                  />
+                </div>
+              )}
             </>
           )}
 
