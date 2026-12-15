@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   atualizarPastaPericia,
@@ -31,9 +31,11 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
   const [activeTab, setActiveTab] = useState<AgentTab>(allowedTabs[0]);
   const [previewDoc, setPreviewDoc] = useState<DocumentoPericia | null>(null);
   const [previewOrg, setPreviewOrg] = useState<{ nome: string; link: string } | null>(null);
-  const [editingParecer, setEditingParecer] = useState(false);
   const [expandedParecer, setExpandedParecer] = useState(false);
   const [copiedParecer, setCopiedParecer] = useState(false);
+  const [docFont, setDocFont] = useState('Arial, sans-serif');
+  const [docSize, setDocSize] = useState('14px');
+  const editorRef = useRef<HTMLDivElement | null>(null);
 
   const toDrivePreviewUrl = (url: string) => {
     const m = url.match(/\/file\/d\/([^/]+)/);
@@ -83,7 +85,11 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
 
   useEffect(() => {
     if (pericia && activeTab !== 'Hermes · Documentos') {
-      setParecerTexto(pericia.pareceres?.[activeTab] ?? '');
+      const txt = pericia.pareceres?.[activeTab] ?? '';
+      setParecerTexto(txt);
+      if (editorRef.current && editorRef.current.innerText !== txt) {
+        editorRef.current.innerText = txt;
+      }
     }
   }, [activeTab, pericia]);
 
@@ -459,77 +465,115 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
               >
                 {expandedParecer ? 'Reduzir' : 'Expandir'}
               </button>
-              {editable && (
-                <button
-                  type="button"
-                  className="doc-view-btn"
-                  onClick={() => setEditingParecer((v) => !v)}
-                >
-                  {editingParecer ? 'Modo leitura' : 'Editar'}
-                </button>
-              )}
             </div>
           </div>
 
-          {editingParecer && editable ? (
-            <textarea
-              className="parecer-doc-editor"
-              spellCheck={false}
-              value={parecerTexto}
-              onChange={(e) => setParecerTexto(e.target.value)}
-              placeholder={`Rascunho gerado por ${activeTab} ou anotações do perito...`}
-            />
-          ) : (
-            <div className={`parecer-reader ${expandedParecer ? 'expanded' : ''}`}>
-              {!parecerTexto.trim() ? (
-                <span style={{ color: 'var(--muted)' }}>
-                  {editable
-                    ? `Nenhum rascunho ainda. Clique em "Editar" para escrever ou aguarde a geração por ${activeTab}.`
-                    : 'Nenhum parecer registrado para esta aba.'}
-                </span>
-              ) : (
-                parecerTexto.split('\n').map((rawLine, idx) => {
-                  const line = rawLine.trim();
-                  if (!line) return <div key={idx} className="parecer-spacer" />;
-                  const isHeading =
-                    line.startsWith('#') ||
-                    (line.length >= 6 &&
-                      line.length <= 90 &&
-                      line === line.toUpperCase() &&
-                      /[A-ZÀ-Ú]/.test(line));
-                  if (isHeading) {
-                    return (
-                      <h4 key={idx} className="parecer-heading">
-                        {line.replace(/^#+\s*/, '')}
-                      </h4>
-                    );
-                  }
-                  const colonIdx = line.indexOf(':');
-                  if (colonIdx > 1 && colonIdx <= 45 && !line.startsWith('http')) {
-                    const key = line.slice(0, colonIdx);
-                    const val = line.slice(colonIdx + 1).trim();
-                    return (
-                      <p key={idx} className="parecer-kv">
-                        <strong>{key}:</strong> {val}
-                      </p>
-                    );
-                  }
-                  if (line.startsWith('- ') || line.startsWith('• ')) {
-                    return (
-                      <p key={idx} className="parecer-bullet">
-                        {line}
-                      </p>
-                    );
-                  }
-                  return (
-                    <p key={idx} className="parecer-line">
-                      {line}
-                    </p>
-                  );
-                })
-              )}
-            </div>
-          )}
+          <div className="parecer-docs-toolbar">
+            <select
+              className="parecer-docs-select"
+              value={docFont}
+              onChange={(e) => setDocFont(e.target.value)}
+              title="Fonte"
+            >
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="'Times New Roman', Times, serif">Times New Roman</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="'Courier New', monospace">Courier New</option>
+            </select>
+            <select
+              className="parecer-docs-select"
+              value={docSize}
+              onChange={(e) => setDocSize(e.target.value)}
+              title="Tamanho da letra"
+            >
+              <option value="12px">12</option>
+              <option value="14px">14</option>
+              <option value="16px">16</option>
+              <option value="18px">18</option>
+              <option value="20px">20</option>
+            </select>
+            {editable && (
+              <>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Negrito"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('bold');
+                  }}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Itálico"
+                  style={{ fontStyle: 'italic' }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('italic');
+                  }}
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Sublinhado"
+                  style={{ textDecoration: 'underline' }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('underline');
+                  }}
+                >
+                  U
+                </button>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Lista"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('insertUnorderedList');
+                  }}
+                >
+                  • Lista
+                </button>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Alinhar à esquerda"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('justifyLeft');
+                  }}
+                >
+                  ≡ Esq
+                </button>
+                <button
+                  type="button"
+                  className="parecer-docs-btn"
+                  title="Justificar"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    document.execCommand('justifyFull');
+                  }}
+                >
+                  ≡ Just
+                </button>
+              </>
+            )}
+          </div>
+
+          <div
+            ref={editorRef}
+            contentEditable={editable}
+            suppressContentEditableWarning
+            className={`parecer-docs-page ${expandedParecer ? 'expanded' : ''}`}
+            style={{ fontFamily: docFont, fontSize: docSize }}
+            onInput={(e) => setParecerTexto(e.currentTarget.innerText)}
+          />
           {editable && (
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="submit" className="btn outline" style={{ flex: 1 }} disabled={saving || !pericia}>

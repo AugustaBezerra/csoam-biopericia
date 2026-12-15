@@ -85,17 +85,62 @@
   flex-wrap: wrap;
 }
 
-.parecer-reader {
+.parecer-docs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #f4f7f5;
+  border: 1px solid #006C6026;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+
+.parecer-docs-select {
+  border: 1px solid #006C6033;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.parecer-docs-btn {
+  border: 1px solid #006C6033;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.parecer-docs-btn:hover {
+  background: #e6f0ec;
+}
+
+.parecer-docs-page {
   background: #fff;
   border: 1px solid #006C6026;
-  border-radius: 10px;
-  padding: 20px 24px;
+  border-radius: 0 0 10px 10px;
+  padding: 28px 36px;
+  min-height: 420px;
   max-height: 68vh;
   overflow-y: auto;
-  font-size: 14.5px;
-  line-height: 1.7;
-  color: var(--ink);
+  line-height: 1.65;
+  color: #1a1a1a;
   margin-bottom: 12px;
+  outline: none;
+  white-space: pre-wrap;
+}
+
+.parecer-docs-page.expanded {
+  max-height: 78vh;
+  padding: 36px 56px;
 }
 
 .parecer-reader.expanded {
