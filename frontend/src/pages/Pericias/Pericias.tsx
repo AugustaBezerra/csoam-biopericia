@@ -83,9 +83,43 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
     return unsub;
   }, [pericia?.id]);
 
+  const normalizeParecerText = (raw: string) => {
+    if (!raw) return '';
+    const lines = raw.replace(/\r\n/g, '\n').split('\n');
+    const out: string[] = [];
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+        continue;
+      }
+      const isHeading =
+        line.startsWith('#') ||
+        (line.length >= 6 &&
+          line.length <= 90 &&
+          line === line.toUpperCase() &&
+          /[A-ZÀ-Ú]/.test(line));
+      const isBullet = /^[-•*]\s/.test(line) || /^\d+[.)]\s/.test(line);
+      const colonIdx = line.indexOf(':');
+      const isKeyValue = colonIdx > 1 && colonIdx <= 45 && !line.startsWith('http');
+
+      if (out.length === 0 || out[out.length - 1] === '' || isHeading || isBullet || isKeyValue) {
+        out.push(line);
+      } else {
+        const prev = out[out.length - 1];
+        if (/[.!?;:]$/.test(prev)) {
+          out.push(line);
+        } else {
+          out[out.length - 1] = `${prev} ${line}`;
+        }
+      }
+    }
+    return out.join('\n');
+  };
+
   useEffect(() => {
     if (pericia && activeTab !== 'Hermes · Documentos') {
-      const txt = pericia.pareceres?.[activeTab] ?? '';
+      const txt = normalizeParecerText(pericia.pareceres?.[activeTab] ?? '');
       setParecerTexto(txt);
       if (editorRef.current && editorRef.current.innerText !== txt) {
         editorRef.current.innerText = txt;
