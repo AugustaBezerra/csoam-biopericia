@@ -298,56 +298,44 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
               <h3 className="section-title">
                 Arquivos Organizados · 03_PACIENTES_ORGANIZADOS ({pericia.arquivosOrganizados.length})
               </h3>
-              <div className="card">
+              <div className="doc-grid">
                 {pericia.arquivosOrganizados.map((arq, idx) => (
-                  <div key={idx} className="doc-row">
+                  <div key={idx} className="card doc-card-item">
                     <div>
                       <strong>{arq.nome}</strong>
                       <small>Organizado pelo Hermes no Google Drive</small>
                     </div>
                     {arq.link && (
-                      <button
-                        type="button"
-                        className="doc-view-btn"
-                        onClick={() => setPreviewOrg(previewOrg?.link === arq.link ? null : arq)}
-                      >
-                        {previewOrg?.link === arq.link ? 'Fechar' : 'Abrir'}
-                      </button>
+                      <div className="doc-card-footer">
+                        <a
+                          href={arq.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="doc-view-btn"
+                        >
+                          Abrir
+                        </a>
+                      </div>
                     )}
                   </div>
                 ))}
               </div>
-              {previewOrg?.link && (
-                <div className="card doc-preview-card">
-                  <div className="doc-preview-header">
-                    <strong>Visualizando: {previewOrg.nome}</strong>
-                    <a href={previewOrg.link} target="_blank" rel="noreferrer">
-                      Abrir em nova aba
-                    </a>
-                  </div>
-                  <iframe
-                    src={toDrivePreviewUrl(previewOrg.link)}
-                    title={previewOrg.nome}
-                    className="doc-preview-frame"
-                  />
-                </div>
-              )}
             </>
           )}
 
           {docs.length > 0 && (
             <>
               <h3 className="section-title">Documentos registrados ({docs.length})</h3>
-              <div className="card">
+              <div className="doc-grid">
                 {docs.map((d) => (
-                  <div key={d.id} className="doc-row">
+                  <div key={d.id} className="card doc-card-item">
                     <div>
                       <strong>{d.nomeArquivo}</strong>
                       <small>
                         {d.categoria} · {d.dataDocumento} · {d.paginas} pág.
                       </small>
                     </div>
-                    <div className="doc-actions">
+                    <div className="doc-card-footer">
                       <span
                         className={`pill ${
                           d.legibilidade === 'legivel'

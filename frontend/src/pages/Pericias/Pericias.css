@@ -69,6 +69,41 @@
   font-size: 13px;
 }
 
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.doc-card-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 0;
+}
+
+.doc-card-item strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.doc-card-item small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.doc-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .pericia-selector {
   display: grid;
   gap: 10px;
