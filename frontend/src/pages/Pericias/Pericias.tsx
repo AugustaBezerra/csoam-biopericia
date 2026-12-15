@@ -31,6 +31,9 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
   const [activeTab, setActiveTab] = useState<AgentTab>(allowedTabs[0]);
   const [previewDoc, setPreviewDoc] = useState<DocumentoPericia | null>(null);
   const [previewOrg, setPreviewOrg] = useState<{ nome: string; link: string } | null>(null);
+  const [editingParecer, setEditingParecer] = useState(false);
+  const [expandedParecer, setExpandedParecer] = useState(false);
+  const [copiedParecer, setCopiedParecer] = useState(false);
 
   const toDrivePreviewUrl = (url: string) => {
     const m = url.match(/\/file\/d\/([^/]+)/);
@@ -223,6 +226,7 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
 
       <div
         className={
+          !expandedParecer &&
           activeTab !== 'Hermes · Documentos' &&
           pericia?.arquivosOrganizados &&
           pericia.arquivosOrganizados.length > 0
@@ -230,7 +234,10 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
             : ''
         }
       >
-        {activeTab !== 'Hermes · Documentos' && pericia?.arquivosOrganizados && pericia.arquivosOrganizados.length > 0 && (
+        {!expandedParecer &&
+          activeTab !== 'Hermes · Documentos' &&
+          pericia?.arquivosOrganizados &&
+          pericia.arquivosOrganizados.length > 0 && (
           <aside className="pericia-split-sidebar">
             {!previewOrg ? (
               <div className="card">
@@ -424,24 +431,105 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
         />
       ) : (
         <form className="card" onSubmit={(e) => handleSaveParecer(e, 'rascunho')}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <strong>Parecer / Rascunho · {activeTab}</strong>
-            {pericia?.pareceresStatus?.[activeTab] === 'validado' && (
-              <span className="pill lime">Validado</span>
-            )}
+          <div className="parecer-toolbar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong>Parecer / Rascunho · {activeTab}</strong>
+              {pericia?.pareceresStatus?.[activeTab] === 'validado' && (
+                <span className="pill lime">Validado</span>
+              )}
+            </div>
+            <div className="parecer-toolbar-actions">
+              {parecerTexto.trim() && (
+                <button
+                  type="button"
+                  className="doc-view-btn"
+                  onClick={() => {
+                    navigator.clipboard.writeText(parecerTexto);
+                    setCopiedParecer(true);
+                    setTimeout(() => setCopiedParecer(false), 1800);
+                  }}
+                >
+                  {copiedParecer ? 'Copiado!' : 'Copiar'}
+                </button>
+              )}
+              <button
+                type="button"
+                className="doc-view-btn"
+                onClick={() => setExpandedParecer((v) => !v)}
+              >
+                {expandedParecer ? 'Reduzir' : 'Expandir'}
+              </button>
+              {editable && (
+                <button
+                  type="button"
+                  className="doc-view-btn"
+                  onClick={() => setEditingParecer((v) => !v)}
+                >
+                  {editingParecer ? 'Modo leitura' : 'Editar'}
+                </button>
+              )}
+            </div>
           </div>
-          <textarea
-            className="parecer-doc-editor"
-            spellCheck={false}
-            value={parecerTexto}
-            onChange={(e) => setParecerTexto(e.target.value)}
-            disabled={!editable}
-            placeholder={
-              editable
-                ? `Rascunho gerado por ${activeTab} ou anotações do perito...`
-                : 'Modo somente leitura para este perfil.'
-            }
-          />
+
+          {editingParecer && editable ? (
+            <textarea
+              className="parecer-doc-editor"
+              spellCheck={false}
+              value={parecerTexto}
+              onChange={(e) => setParecerTexto(e.target.value)}
+              placeholder={`Rascunho gerado por ${activeTab} ou anotações do perito...`}
+            />
+          ) : (
+            <div className={`parecer-reader ${expandedParecer ? 'expanded' : ''}`}>
+              {!parecerTexto.trim() ? (
+                <span style={{ color: 'var(--muted)' }}>
+                  {editable
+                    ? `Nenhum rascunho ainda. Clique em "Editar" para escrever ou aguarde a geração por ${activeTab}.`
+                    : 'Nenhum parecer registrado para esta aba.'}
+                </span>
+              ) : (
+                parecerTexto.split('\n').map((rawLine, idx) => {
+                  const line = rawLine.trim();
+                  if (!line) return <div key={idx} className="parecer-spacer" />;
+                  const isHeading =
+                    line.startsWith('#') ||
+                    (line.length >= 6 &&
+                      line.length <= 90 &&
+                      line === line.toUpperCase() &&
+                      /[A-ZÀ-Ú]/.test(line));
+                  if (isHeading) {
+                    return (
+                      <h4 key={idx} className="parecer-heading">
+                        {line.replace(/^#+\s*/, '')}
+                      </h4>
+                    );
+                  }
+                  const colonIdx = line.indexOf(':');
+                  if (colonIdx > 1 && colonIdx <= 45 && !line.startsWith('http')) {
+                    const key = line.slice(0, colonIdx);
+                    const val = line.slice(colonIdx + 1).trim();
+                    return (
+                      <p key={idx} className="parecer-kv">
+                        <strong>{key}:</strong> {val}
+                      </p>
+                    );
+                  }
+                  if (line.startsWith('- ') || line.startsWith('• ')) {
+                    return (
+                      <p key={idx} className="parecer-bullet">
+                        {line}
+                      </p>
+                    );
+                  }
+                  return (
+                    <p key={idx} className="parecer-line">
+                      {line}
+                    </p>
+                  );
+                })
+              )}
+            </div>
+          )}
           {editable && (
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button type="submit" className="btn outline" style={{ flex: 1 }} disabled={saving || !pericia}>

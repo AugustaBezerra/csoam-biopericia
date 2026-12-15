@@ -69,6 +69,75 @@
   font-size: 13px;
 }
 
+.parecer-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.parecer-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.parecer-reader {
+  background: #fff;
+  border: 1px solid #006C6026;
+  border-radius: 10px;
+  padding: 20px 24px;
+  max-height: 68vh;
+  overflow-y: auto;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.parecer-reader.expanded {
+  max-height: 78vh;
+  padding: 28px 36px;
+  font-size: 15.5px;
+}
+
+.parecer-heading {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--forest);
+  border-bottom: 1px solid #006C6022;
+  padding-bottom: 4px;
+}
+
+.parecer-heading:first-child {
+  margin-top: 0;
+}
+
+.parecer-kv {
+  margin: 4px 0;
+}
+
+.parecer-kv strong {
+  color: var(--forest);
+}
+
+.parecer-bullet {
+  margin: 4px 0 4px 12px;
+}
+
+.parecer-line {
+  margin: 6px 0;
+}
+
+.parecer-spacer {
+  height: 8px;
+}
+
 .pericia-selector {
   display: grid;
   gap: 10px;
