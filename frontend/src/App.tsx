@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Layout } from './components/Layout/Layout';
 import { Login } from './pages/Login/Login';
@@ -8,14 +8,43 @@ import { Triagem } from './pages/Triagem/Triagem';
 import { Pericias } from './pages/Pericias/Pericias';
 import { Menu } from './pages/Menu/Menu';
 
+const VALID_PAGES: PageId[] = ['home', 'pacientes', 'triagem', 'pericias', 'menu'];
+
+function parseHash(): { page: PageId; periciaId?: string } {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (!raw) return { page: 'home' };
+  const [pagePart, periciaPart] = raw.split('/');
+  const page = VALID_PAGES.includes(pagePart as PageId) ? (pagePart as PageId) : 'home';
+  return {
+    page,
+    periciaId: periciaPart ? decodeURIComponent(periciaPart) : undefined,
+  };
+}
+
 function AppContent() {
   const { user, userProfile, loading, logout } = useAuth();
-  const [activePage, setActivePage] = useState<PageId>('home');
-  const [selectedPericiaId, setSelectedPericiaId] = useState<string | undefined>(undefined);
+  const initial = parseHash();
+  const [activePage, setActivePage] = useState<PageId>(initial.page);
+  const [selectedPericiaId, setSelectedPericiaId] = useState<string | undefined>(initial.periciaId);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHash();
+      setActivePage(next.page);
+      if (next.periciaId !== undefined) setSelectedPericiaId(next.periciaId);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const handleNavigate = (page: PageId, periciaId?: string) => {
+    const nextPericiaId = periciaId ?? (page === 'pericias' ? selectedPericiaId : undefined);
     if (periciaId) setSelectedPericiaId(periciaId);
     setActivePage(page);
+    window.location.hash =
+      page === 'pericias' && nextPericiaId
+        ? `#/pericias/${encodeURIComponent(nextPericiaId)}`
+        : `#/${page}`;
   };
 
   if (loading) {
