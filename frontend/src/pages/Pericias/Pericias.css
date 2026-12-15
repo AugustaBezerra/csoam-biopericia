@@ -127,20 +127,22 @@
   background: #fff;
   border: 1px solid #006C6026;
   border-radius: 0 0 10px 10px;
-  padding: 28px 36px;
-  min-height: 420px;
-  max-height: 68vh;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+  padding: 40px 52px;
+  min-height: 460px;
+  max-height: 70vh;
   overflow-y: auto;
-  line-height: 1.65;
-  color: #1a1a1a;
+  line-height: 1.8;
+  letter-spacing: 0.01em;
+  color: #1f2937;
   margin-bottom: 12px;
   outline: none;
   white-space: pre-wrap;
 }
 
 .parecer-docs-page.expanded {
-  max-height: 78vh;
-  padding: 36px 56px;
+  max-height: 80vh;
+  padding: 48px 72px;
 }
 
 .parecer-reader.expanded {

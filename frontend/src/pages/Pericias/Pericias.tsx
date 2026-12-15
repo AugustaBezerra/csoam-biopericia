@@ -104,10 +104,14 @@ export function Pericias({ selectedPericiaId }: PericiasProps) {
       const isKeyValue = colonIdx > 1 && colonIdx <= 45 && !line.startsWith('http');
 
       if (out.length === 0 || out[out.length - 1] === '' || isHeading || isBullet || isKeyValue) {
+        if (isHeading && out.length > 0 && out[out.length - 1] !== '') {
+          out.push('');
+        }
         out.push(line);
       } else {
         const prev = out[out.length - 1];
         if (/[.!?;:]$/.test(prev)) {
+          out.push('');
           out.push(line);
         } else {
           out[out.length - 1] = `${prev} ${line}`;
