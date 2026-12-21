@@ -1774,6 +1774,49 @@ Analise a imagem da tela (se fornecida) e o áudio. Extraia a avaliação do Apo
 ApoloAgente = ApoloNoticias
 
 
+def transcrever_audio_apolo(
+    audio_bytes: bytes,
+    mime_type: str = "audio/mpeg",
+    instrucao_extra: str = ""
+) -> Dict[str, Any]:
+    """
+    Transcreve um arquivo de áudio (MP3, WAV, OGG, M4A, WEBM) usando Gemini multimodal,
+    entregando o texto fiel, bem pontuado e organizado em parágrafos.
+    """
+    client = inicializar_cliente_genai()
+    if not client:
+        return {"status": "erro", "mensagem": "Cliente GenAI não inicializado."}
+
+    prompt = (
+        "Você é o APOLO, assistente de comunicação da clínica CSOAM. "
+        "Transcreva o áudio anexo de forma FIEL, clara e bem pontuada em Português do Brasil, "
+        "organizando em parágrafos legíveis. Não invente palavras que não foram ditas."
+    )
+    if instrucao_extra:
+        prompt += f"\n\nInstrução adicional da usuária: {instrucao_extra}"
+
+    partes = [
+        types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+        prompt,
+    ]
+
+    for modelo in MODELOS_PREFERENCIAIS:
+        try:
+            res = client.models.generate_content(
+                model=modelo,
+                contents=partes,
+                config=types.GenerateContentConfig(temperature=0.2),
+            )
+            texto = (res.text or "").strip()
+            if texto:
+                return {"status": "sucesso", "transcricao": texto, "modelo": modelo}
+        except Exception as e:
+            print(f"⚠️ [Apolo Áudio] Erro com {modelo}: {e}")
+            time.sleep(0.5)
+
+    return {"status": "erro", "mensagem": "Não foi possível transcrever o áudio no momento."}
+
+
 
 if __name__ == "__main__":
     print("☀️ Teste Local do Agente Apolo (8 Pautas para Karine)...")

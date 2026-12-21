@@ -527,6 +527,35 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
                 self._responder_json(500, {"error": str(e)})
             return
 
+        # Rota de Transcrição de Áudio (Clipe 📎 ou Microfone 🎙️ do Web Apolo)
+        if self.path in ("/apolo/audio/transcrever", "/audio/transcrever"):
+            content_len = int(self.headers.get('Content-Length', 0))
+            if content_len <= 0 or content_len > 30 * 1024 * 1024:
+                self._responder_json(400, {"erro": "Áudio inválido ou maior que 30MB."})
+                return
+
+            post_body = self.rfile.read(content_len)
+            nome_arquivo = urllib.parse.unquote(self.headers.get('X-File-Name', 'audio.webm'))
+            mime_type = self.headers.get('X-Mime-Type', 'audio/webm')
+            instrucao = urllib.parse.unquote(self.headers.get('X-Prompt', ''))
+
+            try:
+                from apolo_agente import transcrever_audio_apolo
+                print(f"🎙️ [Apolo Áudio] Transcrevendo '{nome_arquivo}' ({mime_type}, {len(post_body)} bytes)...")
+                res = transcrever_audio_apolo(
+                    audio_bytes=post_body,
+                    mime_type=mime_type,
+                    instrucao_extra=instrucao
+                )
+                if res.get("status") == "sucesso":
+                    self._responder_json(200, res)
+                else:
+                    self._responder_json(500, res)
+            except Exception as e:
+                print(f"❌ [Apolo Áudio Gateway] Erro: {e}")
+                self._responder_json(500, {"status": "erro", "erro": str(e)})
+            return
+
         # Rota de Upload de Novos Livros Matrizes (Clipe 📎 do Web Apolo)
         if self.path in ("/apolo/livros/upload", "/livros/upload"):
             content_len = int(self.headers.get('Content-Length', 0))
