@@ -205,7 +205,7 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-File-Name, X-Mime-Type, X-Prompt")
         self.end_headers()
         if getattr(self, "command", "GET") != "HEAD":
             self.wfile.write(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
@@ -215,7 +215,7 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-File-Name, X-Mime-Type, X-Prompt")
         self.end_headers()
 
     def do_HEAD(self):
