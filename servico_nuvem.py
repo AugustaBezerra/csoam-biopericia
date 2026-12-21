@@ -8,6 +8,7 @@ operando 24 horas por dia sem depender de máquina local.
 
 import os
 import sys
+import urllib.parse
 
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 for sub in ["agentes", "servicos", "testes"]:
