@@ -536,8 +536,26 @@ class HermesCloudRunHandler(BaseHTTPRequestHandler):
 
             post_body = self.rfile.read(content_len)
             nome_arquivo = urllib.parse.unquote(self.headers.get('X-File-Name', 'audio.webm'))
-            mime_type = self.headers.get('X-Mime-Type', 'audio/webm')
+            mime_type = self.headers.get('X-Mime-Type', '').strip().lower()
             instrucao = urllib.parse.unquote(self.headers.get('X-Prompt', ''))
+
+            # Garante MIME type compatível com Gemini pela extensão (especialmente .ogg do WhatsApp)
+            ext_map = {
+                ".ogg": "audio/ogg",
+                ".opus": "audio/ogg",
+                ".mp3": "audio/mpeg",
+                ".wav": "audio/wav",
+                ".m4a": "audio/mp4",
+                ".aac": "audio/aac",
+                ".webm": "audio/webm",
+            }
+            nome_lower = nome_arquivo.lower()
+            for ext, mime_correto in ext_map.items():
+                if nome_lower.endswith(ext):
+                    mime_type = mime_correto
+                    break
+            if not mime_type or mime_type == "application/ogg":
+                mime_type = "audio/ogg" if nome_lower.endswith((".ogg", ".opus")) else "audio/webm"
 
             try:
                 from apolo_agente import transcrever_audio_apolo
