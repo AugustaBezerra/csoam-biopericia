@@ -8,7 +8,7 @@ import sys
 from typing import List, Optional
 from datetime import date, datetime
 from pydantic import BaseModel, Field
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import RedirectResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,6 +20,7 @@ for d in [PROJECT_ROOT, os.path.join(PROJECT_ROOT, "agentes"), os.path.join(PROJ
         sys.path.insert(0, d)
 
 from backend.database import obter_supabase
+from servicos.atestado_cin import extrair_dados_laudo, preencher_formulario_cin
 
 app = FastAPI(
     title="BioPerícia AI — API Backend & Inteligência Pericial",
@@ -208,6 +209,40 @@ def simular_analise_ia(dados: ParecerMedicoRequest):
         "recomendacao_cfm_2381": "Laudo elegível para emissão com fundamentação em biomecânica ocupacional.",
         "input_recebido": dados.texto_laudo
     }
+
+
+@app.post("/api/atestado-cin/gerar", tags=["Documentos"])
+async def gerar_atestado_cin(
+    laudo: UploadFile = File(..., description="PDF do laudo médico caracterizador"),
+    rg_uf: Optional[str] = Form("", description="RG/UF do paciente (opcional, se não constar no laudo)"),
+    fone: Optional[str] = Form("", description="Telefone do médico/clínica (opcional)"),
+):
+    """Extrai dados do laudo médico e devolve o Atestado CIN preenchido em PDF."""
+    if not laudo.filename or not laudo.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Envie um arquivo PDF válido.")
+
+    pdf_bytes = await laudo.read()
+    try:
+        dados = extrair_dados_laudo(pdf_bytes)
+        if rg_uf and rg_uf.strip():
+            dados["rg_uf"] = rg_uf.strip()
+        if fone and fone.strip():
+            dados["fone"] = fone.strip()
+
+        pdf_preenchido = preencher_formulario_cin(dados)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erro ao gerar atestado: {e}")
+
+    nome_base = (dados.get("nome") or "paciente").strip().replace(" ", "_")
+    return Response(
+        content=pdf_preenchido,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="ATESTADO_CIN_{nome_base}.pdf"'
+        },
+    )
 
 
 if __name__ == "__main__":

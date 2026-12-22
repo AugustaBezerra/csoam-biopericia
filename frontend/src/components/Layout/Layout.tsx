@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Home, Users, Folder, ClipboardList, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Home, Users, Folder, ClipboardList, FileCheck2, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import type { PageId } from '../../pages/Home/Home';
 import './Layout.css';
 
@@ -14,6 +14,7 @@ const NAV_ITEMS: { id: PageId; label: string; Icon: typeof Home }[] = [
   { id: 'pacientes', label: 'Pacientes', Icon: Users },
   { id: 'triagem', label: 'Triagem', Icon: Folder },
   { id: 'pericias', label: 'Perícias', Icon: ClipboardList },
+  { id: 'atestado', label: 'Atestado CIN', Icon: FileCheck2 },
   { id: 'menu', label: 'Menu', Icon: MenuIcon },
 ];
 

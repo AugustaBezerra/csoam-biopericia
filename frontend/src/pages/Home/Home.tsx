@@ -8,7 +8,7 @@ import {
 } from '../../services/firestore';
 import './Home.css';
 
-export type PageId = 'home' | 'pacientes' | 'triagem' | 'pericias' | 'menu';
+export type PageId = 'home' | 'pacientes' | 'triagem' | 'pericias' | 'atestado' | 'menu';
 
 interface HomeProps {
   onNavigate: (page: PageId, periciaId?: string) => void;

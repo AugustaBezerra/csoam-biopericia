@@ -6,9 +6,10 @@ import { Home, type PageId } from './pages/Home/Home';
 import { Pacientes } from './pages/Pacientes/Pacientes';
 import { Triagem } from './pages/Triagem/Triagem';
 import { Pericias } from './pages/Pericias/Pericias';
+import { AtestadoCIN } from './pages/AtestadoCIN/AtestadoCIN';
 import { Menu } from './pages/Menu/Menu';
 
-const VALID_PAGES: PageId[] = ['home', 'pacientes', 'triagem', 'pericias', 'menu'];
+const VALID_PAGES: PageId[] = ['home', 'pacientes', 'triagem', 'pericias', 'atestado', 'menu'];
 
 function parseHash(): { page: PageId; periciaId?: string } {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -91,6 +92,7 @@ function AppContent() {
       {activePage === 'pacientes' && <Pacientes />}
       {activePage === 'triagem' && <Triagem onNavigate={handleNavigate} />}
       {activePage === 'pericias' && <Pericias selectedPericiaId={selectedPericiaId} />}
+      {activePage === 'atestado' && <AtestadoCIN />}
       {activePage === 'menu' && <Menu />}
     </Layout>
   );
