@@ -6,6 +6,7 @@ do Atestado Médico para Inclusão de CID na Carteira de Identidade Nacional (CI
 import json
 import os
 import re
+import textwrap
 from typing import Any, Dict, List, Optional
 
 import pymupdf
@@ -76,18 +77,19 @@ def _extrair_com_regex(texto: str) -> Dict[str, Any]:
 def extrair_dados_laudo(pdf_bytes: bytes) -> Dict[str, Any]:
     """Extrai os dados estruturados do laudo médico usando Gemini (com suporte a PDF escaneado e fallback regex)."""
     texto = extrair_texto_pdf(pdf_bytes)
+    use_vertex = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() == "true"
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
-    if not api_key:
+    if not use_vertex and not api_key:
         if not texto:
-            raise ValueError("PDF sem texto selecionável e GEMINI_API_KEY não configurada.")
+            raise ValueError("PDF sem texto selecionável e credenciais Gemini/Vertex AI não configuradas.")
         return _extrair_com_regex(texto)
 
     try:
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        client = genai.Client() if use_vertex else genai.Client(api_key=api_key)
         instrucao = """
 Você é um assistente médico administrativo. Extraia os dados do laudo médico para preencher o formulário oficial "ATESTADO MÉDICO PARA INCLUSÃO DE CID NA CARTEIRA DE IDENTIDADE NACIONAL".
 
@@ -168,18 +170,39 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
     for idx, cid in enumerate(cids_saude[:4]):
         escrever(83, ys_saude[idx], cid, 9)
 
-    # Seção 3 (Breve relato - caixa com 5 linhas)
-    relato = (dados.get("breve_relato") or "").strip()
+    # Seção 3 (Breve relato - 5 linhas individuais alinhadas às pautas e justificadas)
+    relato = " ".join((dados.get("breve_relato") or "").split())
     if relato:
-        rect_relato = pymupdf.Rect(30, 511, 565, 572)
-        page.insert_textbox(
-            rect_relato,
-            relato,
-            fontsize=8.5,
-            fontname=font,
-            color=cor,
-            align=pymupdf.TEXT_ALIGN_LEFT,
-        )
+        x0, x1, size_relato = 30.0, 565.0, 8.5
+        largura_max = x1 - x0
+        palavras = relato.split(" ")
+        linhas_relato: List[List[str]] = []
+        atual: List[str] = []
+        for p in palavras:
+            teste = " ".join(atual + [p])
+            if atual and pymupdf.get_text_length(teste, fontname=font, fontsize=size_relato) > largura_max:
+                linhas_relato.append(atual)
+                atual = [p]
+            else:
+                atual.append(p)
+        if atual:
+            linhas_relato.append(atual)
+
+        linhas_relato = linhas_relato[:5]
+        for idx, words in enumerate(linhas_relato):
+            y_linha = 520.5 + idx * 11.5
+            eh_ultima = idx == len(linhas_relato) - 1
+            if eh_ultima or len(words) <= 1:
+                escrever(x0, y_linha, " ".join(words), size_relato)
+            else:
+                soma_palavras = sum(
+                    pymupdf.get_text_length(w, fontname=font, fontsize=size_relato) for w in words
+                )
+                espaco = (largura_max - soma_palavras) / (len(words) - 1)
+                x_cur = x0
+                for w in words:
+                    escrever(x_cur, y_linha, w, size_relato)
+                    x_cur += pymupdf.get_text_length(w, fontname=font, fontsize=size_relato) + espaco
 
     # 3. Identificação do Médico
     escrever(30, 643, dados.get("nome_medico", ""), 9.5)

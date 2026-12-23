@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FileCheck2, Upload, Download, AlertCircle, CheckCircle2 } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://csoam-api-979121346627.us-central1.run.app';
 
 export function AtestadoCIN() {
   const [arquivo, setArquivo] = useState<File | null>(null);
