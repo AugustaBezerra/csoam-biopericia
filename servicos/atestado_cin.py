@@ -173,7 +173,7 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
     # Seção 3 (Breve relato - 5 linhas individuais alinhadas às pautas e justificadas)
     relato = " ".join((dados.get("breve_relato") or "").split())
     if relato:
-        x0, x1, size_relato = 30.0, 565.0, 8.5
+        x0, x1, size_relato = 30.0, 565.0, 9.5
         largura_max = x1 - x0
         palavras = relato.split(" ")
         linhas_relato: List[List[str]] = []
