@@ -148,15 +148,15 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
         font = "helv"
         medir = lambda txt, sz: pymupdf.get_text_length(txt, fontname=font, fontsize=sz)
 
-    def escrever(x: float, y: float, texto: str, size: float = 11.5):
+    def escrever(x: float, y: float, texto: str, size: float = 14.0):
         if texto:
             page.insert_text((x, y), str(texto).strip(), fontsize=size, fontname=font, color=cor)
 
     # 1. Identificação da Pessoa
-    escrever(30, 202, dados.get("nome", "").upper(), 11.5)
-    escrever(404, 202, dados.get("data_nascimento", ""), 11.5)
-    escrever(30, 231, dados.get("rg_uf", ""), 11.5)
-    escrever(296, 231, dados.get("cpf", ""), 11.5)
+    escrever(30, 202, dados.get("nome", "").upper(), 14.0)
+    escrever(404, 202, dados.get("data_nascimento", ""), 14.0)
+    escrever(30, 231, dados.get("rg_uf", ""), 14.0)
+    escrever(296, 231, dados.get("cpf", ""), 14.0)
 
     # 2. Informações Médicas - Seção 1 (Deficiências)
     mapa_deficiencia = {
@@ -169,19 +169,19 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
     tipo = (dados.get("tipo_deficiencia") or "nenhuma").lower()
     if tipo in mapa_deficiencia:
         cx, cy, cid_y = mapa_deficiencia[tipo]
-        escrever(cx, cy, "X", 12.5)
-        escrever(114, cid_y, dados.get("cids_deficiencia", ""), 11.5)
+        escrever(cx, cy, "X", 14.5)
+        escrever(114, cid_y, dados.get("cids_deficiencia", ""), 14.0)
 
     # Seção 2 (Condição particular de saúde)
     cids_saude = dados.get("cids_condicao_saude") or []
     ys_saude = [448.5, 460.5, 472.7, 484.7]
     for idx, cid in enumerate(cids_saude[:4]):
-        escrever(83, ys_saude[idx], cid, 11)
+        escrever(83, ys_saude[idx], cid, 13.0)
 
     # Seção 3 (Breve relato - 5 linhas individuais alinhadas às pautas e justificadas)
     relato = " ".join((dados.get("breve_relato") or "").split())
     if relato:
-        x0, x1, size_relato = 30.0, 565.0, 11.0
+        x0, x1, size_relato = 30.0, 565.0, 13.5
         largura_max = x1 - x0
         palavras = relato.split(" ")
         linhas_relato: List[List[str]] = []
@@ -211,10 +211,10 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
                     x_cur += medir(w, size_relato) + espaco
 
     # 3. Identificação do Médico
-    escrever(30, 643, dados.get("nome_medico", ""), 11.5)
-    escrever(404, 643, dados.get("crm_uf", ""), 11.5)
-    escrever(30, 671, dados.get("endereco_profissional", ""), 10.5)
-    escrever(404, 671, dados.get("fone", ""), 11.5)
-    escrever(30, 700, dados.get("local_data", ""), 11.5)
+    escrever(30, 643, dados.get("nome_medico", ""), 14.0)
+    escrever(404, 643, dados.get("crm_uf", ""), 14.0)
+    escrever(30, 671, dados.get("endereco_profissional", ""), 12.5)
+    escrever(404, 671, dados.get("fone", ""), 14.0)
+    escrever(30, 700, dados.get("local_data", ""), 14.0)
 
     return doc.tobytes()
