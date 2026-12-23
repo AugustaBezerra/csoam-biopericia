@@ -17,6 +17,7 @@ load_dotenv()
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
 TEMPLATE_PATH = os.path.join(PROJECT_ROOT, "recursos", "form_rg_pcd.pdf")
+FONT_PATH = os.path.join(PROJECT_ROOT, "recursos", "fontes", "Caveat.ttf")
 
 
 def extrair_texto_pdf(pdf_bytes: bytes) -> str:
@@ -137,18 +138,25 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
 
     doc = pymupdf.open(caminho)
     page = doc[0]
-    cor = (0, 0, 0)
-    font = "helv"
+    cor = (0.05, 0.08, 0.22)  # Azul caneta escuro natural
+    if os.path.exists(FONT_PATH):
+        font = "cursiva"
+        page.insert_font(fontname=font, fontfile=FONT_PATH)
+        font_obj = pymupdf.Font(fontfile=FONT_PATH)
+        medir = lambda txt, sz: font_obj.text_length(txt, fontsize=sz)
+    else:
+        font = "helv"
+        medir = lambda txt, sz: pymupdf.get_text_length(txt, fontname=font, fontsize=sz)
 
-    def escrever(x: float, y: float, texto: str, size: float = 9.5):
+    def escrever(x: float, y: float, texto: str, size: float = 11.5):
         if texto:
             page.insert_text((x, y), str(texto).strip(), fontsize=size, fontname=font, color=cor)
 
     # 1. Identificação da Pessoa
-    escrever(30, 202, dados.get("nome", "").upper(), 9.5)
-    escrever(404, 202, dados.get("data_nascimento", ""), 9.5)
-    escrever(30, 231, dados.get("rg_uf", ""), 9.5)
-    escrever(296, 231, dados.get("cpf", ""), 9.5)
+    escrever(30, 202, dados.get("nome", "").upper(), 11.5)
+    escrever(404, 202, dados.get("data_nascimento", ""), 11.5)
+    escrever(30, 231, dados.get("rg_uf", ""), 11.5)
+    escrever(296, 231, dados.get("cpf", ""), 11.5)
 
     # 2. Informações Médicas - Seção 1 (Deficiências)
     mapa_deficiencia = {
@@ -161,26 +169,26 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
     tipo = (dados.get("tipo_deficiencia") or "nenhuma").lower()
     if tipo in mapa_deficiencia:
         cx, cy, cid_y = mapa_deficiencia[tipo]
-        escrever(cx, cy, "X", 11)
-        escrever(114, cid_y, dados.get("cids_deficiencia", ""), 9.5)
+        escrever(cx, cy, "X", 12.5)
+        escrever(114, cid_y, dados.get("cids_deficiencia", ""), 11.5)
 
     # Seção 2 (Condição particular de saúde)
     cids_saude = dados.get("cids_condicao_saude") or []
     ys_saude = [448.5, 460.5, 472.7, 484.7]
     for idx, cid in enumerate(cids_saude[:4]):
-        escrever(83, ys_saude[idx], cid, 9)
+        escrever(83, ys_saude[idx], cid, 11)
 
     # Seção 3 (Breve relato - 5 linhas individuais alinhadas às pautas e justificadas)
     relato = " ".join((dados.get("breve_relato") or "").split())
     if relato:
-        x0, x1, size_relato = 30.0, 565.0, 9.5
+        x0, x1, size_relato = 30.0, 565.0, 11.0
         largura_max = x1 - x0
         palavras = relato.split(" ")
         linhas_relato: List[List[str]] = []
         atual: List[str] = []
         for p in palavras:
             teste = " ".join(atual + [p])
-            if atual and pymupdf.get_text_length(teste, fontname=font, fontsize=size_relato) > largura_max:
+            if atual and medir(teste, size_relato) > largura_max:
                 linhas_relato.append(atual)
                 atual = [p]
             else:
@@ -195,20 +203,18 @@ def preencher_formulario_cin(dados: Dict[str, Any], template_path: Optional[str]
             if eh_ultima or len(words) <= 1:
                 escrever(x0, y_linha, " ".join(words), size_relato)
             else:
-                soma_palavras = sum(
-                    pymupdf.get_text_length(w, fontname=font, fontsize=size_relato) for w in words
-                )
+                soma_palavras = sum(medir(w, size_relato) for w in words)
                 espaco = (largura_max - soma_palavras) / (len(words) - 1)
                 x_cur = x0
                 for w in words:
                     escrever(x_cur, y_linha, w, size_relato)
-                    x_cur += pymupdf.get_text_length(w, fontname=font, fontsize=size_relato) + espaco
+                    x_cur += medir(w, size_relato) + espaco
 
     # 3. Identificação do Médico
-    escrever(30, 643, dados.get("nome_medico", ""), 9.5)
-    escrever(404, 643, dados.get("crm_uf", ""), 9.5)
-    escrever(30, 671, dados.get("endereco_profissional", ""), 8.5)
-    escrever(404, 671, dados.get("fone", ""), 9.5)
-    escrever(30, 700, dados.get("local_data", ""), 9.5)
+    escrever(30, 643, dados.get("nome_medico", ""), 11.5)
+    escrever(404, 643, dados.get("crm_uf", ""), 11.5)
+    escrever(30, 671, dados.get("endereco_profissional", ""), 10.5)
+    escrever(404, 671, dados.get("fone", ""), 11.5)
+    escrever(30, 700, dados.get("local_data", ""), 11.5)
 
     return doc.tobytes()
